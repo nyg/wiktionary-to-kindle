@@ -7,35 +7,23 @@ on:
     branches: [master]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          java-version: 25.0.4+7.0.LTS
-          distribution: temurin
-          cache: maven
-
-      - name: Install Xvfb
-        run: sudo apt-get update && sudo apt-get install -y xvfb
-
+  ci:
+    uses: nyg/workflows/.github/workflows/maven-ci.yml@ecb265d0b7e8e41e0f57ff62d29401c13272d4b6 # feat/maven-ci-workflow
+    with:
       # The GUI's FXML load test needs a graphics toolkit, and OpenJFX publishes no Monocle
       # artifacts for this release line, so a virtual display is how it gets exercised here. The
       # test self-skips if the toolkit cannot start, so this never hard-fails the build.
-      - run: xvfb-run -a mvn --no-transfer-progress verify
-
-      - run: mvn --no-transfer-progress sonar:sonar
-        if: env.SONAR_TOKEN != ''
+      xvfb: true
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   # Exercises jlink + jpackage on both release platforms. Without this, a broken module list or a
   # packaging regression would stay hidden until someone cut a release — and the failures it catches
@@ -58,8 +46,7 @@ jobs:
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
-          java-version: 25.0.4+7.0.LTS
-          distribution: temurin
+          java-version-file: .tool-versions
           cache: maven
 
       - name: Build JAR
