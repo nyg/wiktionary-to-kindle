@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   ci:
-    uses: nyg/workflows/.github/workflows/maven-ci.yml@ecb265d0b7e8e41e0f57ff62d29401c13272d4b6 # feat/maven-ci-workflow
+    uses: nyg/workflows/.github/workflows/maven-ci.yml@0ae4a517b672b1fe5255664ffdf8f16bb5019621 # v1.4.0
     with:
       # The GUI's FXML load test needs a graphics toolkit, and OpenJFX publishes no Monocle
       # artifacts for this release line, so a virtual display is how it gets exercised here. The
