@@ -1,6 +1,23 @@
 # Changelog
 
 
+## [2.3.1](https://github.com/nyg/wiktionary-to-kindle/compare/v2.3.0..v2.3.1) - 2026-12-06
+
+### 🐛 Bug Fixes
+
+- [`a7b9f08`](https://github.com/nyg/wiktionary-to-kindle/commit/a7b9f08852741499d478c96ab2337d631bd0a3e2) *(deps)* Update all stable non-major dependencies ([#122](https://github.com/nyg/wiktionary-to-kindle/issues/122))
+- [`4006e7a`](https://github.com/nyg/wiktionary-to-kindle/commit/4006e7a70dffa02ffd024b727cad1bbc7a6aec47) Correct license metadata and restyle README screenshots ([#118](https://github.com/nyg/wiktionary-to-kindle/issues/118))
+
+### 📚 Documentation
+
+- [`baf2c90`](https://github.com/nyg/wiktionary-to-kindle/commit/baf2c909ddeb051ae12356919f80aa68993b74c9) *(readme)* Drop the Send to Kindle email option ([#120](https://github.com/nyg/wiktionary-to-kindle/issues/120))
+
+### ⚙️ Miscellaneous
+
+- [`b0aa737`](https://github.com/nyg/wiktionary-to-kindle/commit/b0aa73746ec3fe3f7363d250721cf91200f2d129) Call the shared Maven CI workflow ([#123](https://github.com/nyg/wiktionary-to-kindle/issues/123))
+- [`24b67f5`](https://github.com/nyg/wiktionary-to-kindle/commit/24b67f53dce189e284317424d7bea21375de41de) *(deps)* Update dependency macos to v26 ([#119](https://github.com/nyg/wiktionary-to-kindle/issues/119))
+- [`54f3de8`](https://github.com/nyg/wiktionary-to-kindle/commit/54f3de892c12f172b16029eccb5181693a0729d5) Pin the release JDK and drop redundant workflow steps ([#121](https://github.com/nyg/wiktionary-to-kindle/issues/121))
+
 ## [2.3.0](https://github.com/nyg/wiktionary-to-kindle/compare/v2.2.0..v2.3.0) - 2026-11-15
 
 ### ⛰️  Features
