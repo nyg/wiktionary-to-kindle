@@ -34,14 +34,14 @@ final class SenseOutline {
         return roots.isEmpty();
     }
 
-    void appendTo(StringBuilder sb) {
+    void appendTo(StringBuilder sb, boolean withExamples) {
         if (roots.size() == 1) {
             sb.append("<div>");
-            appendNode(sb, roots.values().iterator().next());
+            appendNode(sb, roots.values().iterator().next(), withExamples);
             sb.append("</div>");
             return;
         }
-        appendList(sb, roots.values());
+        appendList(sb, roots.values(), withExamples);
     }
 
     private void add(WiktionarySense sense, LabelSource labelSource) {
@@ -60,24 +60,26 @@ final class SenseOutline {
         node.describe(labelSource.labelsOf(sense), sense.examples());
     }
 
-    private static void appendList(StringBuilder sb, Collection<Node> nodes) {
+    private static void appendList(StringBuilder sb, Collection<Node> nodes, boolean withExamples) {
         sb.append("<ol>");
         for (Node node : nodes) {
             sb.append("<li>");
-            appendNode(sb, node);
+            appendNode(sb, node, withExamples);
             sb.append("</li>");
         }
         sb.append("</ol>");
     }
 
-    private static void appendNode(StringBuilder sb, Node node) {
+    private static void appendNode(StringBuilder sb, Node node, boolean withExamples) {
         if (!node.labels.isEmpty()) {
             sb.append("<i>(").append(HtmlText.escape(String.join(", ", node.labels))).append(")</i> ");
         }
         sb.append(HtmlText.escape(node.text));
-        Examples.appendTo(sb, node.examples);
+        if (withExamples) {
+            Examples.appendTo(sb, node.examples);
+        }
         if (!node.children.isEmpty()) {
-            appendList(sb, node.children.values());
+            appendList(sb, node.children.values(), withExamples);
         }
     }
 

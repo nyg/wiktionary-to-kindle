@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 import edu.self.w2k.config.AppTheme;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.kindling.KindlingRelease;
 import edu.self.w2k.write.IntermediateFiles;
@@ -50,6 +51,7 @@ public class PreferencesDialog extends Dialog<Preferences> {
             new ComboBox<>(FXCollections.observableArrayList(AppTheme.values()));
     private final CheckBox deleteIntermediateFiles =
             new CheckBox("Delete intermediate files after the dictionary is built");
+    private final EntryLayout entryLayout;
 
     public PreferencesDialog(Preferences current) {
         setTitle("Settings");
@@ -65,6 +67,7 @@ public class PreferencesDialog extends Dialog<Preferences> {
         theme.setValue(current.theme());
         theme.setMaxWidth(Double.MAX_VALUE);
         deleteIntermediateFiles.setSelected(current.deleteIntermediateFiles());
+        entryLayout = current.entryLayout();
 
         getDialogPane().setContent(buildForm());
         setResultConverter(button -> button == ButtonType.OK ? toPreferences() : null);
@@ -182,7 +185,8 @@ public class PreferencesDialog extends Dialog<Preferences> {
                                optionalPath(kindlingCliPath.getText()),
                                optionalText(kindlingVersion.getText()),
                                theme.getValue(),
-                               deleteIntermediateFiles.isSelected());
+                               deleteIntermediateFiles.isSelected(),
+                               entryLayout);
     }
 
     private static Optional<String> optionalText(String text) {

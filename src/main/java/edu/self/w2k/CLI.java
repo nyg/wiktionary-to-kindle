@@ -9,6 +9,7 @@ import edu.self.w2k.command.DownloadCommand;
 import edu.self.w2k.command.GenerateCommand;
 import edu.self.w2k.config.AppInfo;
 import edu.self.w2k.config.AppVersion;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.download.DumpDownloader;
 import edu.self.w2k.download.KaikkiDumpDownloader;
@@ -143,6 +144,14 @@ public class CLI implements Callable<Integer> {
                         + "(default: the dictionaries folder from the app's preferences)")
         private Path dictionariesDir;
 
+        @Option(names = "--layout",
+                paramLabel = "PARTS",
+                converter = EntryLayoutConverter.class,
+                description = "What entries show, in order: a comma-separated list of part-of-speech, pronunciation, "
+                        + "definitions (or definitions+examples), etymology, synonyms, forms and - for a blank line; "
+                        + "or full for everything (default: the layout chosen in the app)")
+        private EntryLayout entryLayout;
+
         @Option(names = "--kindling-cli",
                 description = "Path to a pre-installed kindling-cli binary. Skips download.")
         private Path kindlingCliPath;
@@ -150,6 +159,19 @@ public class CLI implements Callable<Integer> {
         @Option(names = "--kindling-version",
                 description = "Kindling release tag to download (default: ${DEFAULT-VALUE})")
         private String kindlingVersion;
+
+        static class EntryLayoutConverter implements CommandLine.ITypeConverter<EntryLayout> {
+
+            @Override
+            public EntryLayout convert(String value) {
+                try {
+                    return EntryLayout.parse(value);
+                }
+                catch (IllegalArgumentException e) {
+                    throw new CommandLine.TypeConversionException(e.getMessage());
+                }
+            }
+        }
 
         static class KindlingVersionDefault implements CommandLine.IDefaultValueProvider {
 
@@ -185,7 +207,7 @@ public class CLI implements Callable<Integer> {
 
             new GenerateCommand(
                     new JsonlDictionaryParser(),
-                    new HtmlDefinitionRenderer(dumpLang),
+                    new HtmlDefinitionRenderer(dumpLang, entryLayout(preferences)),
                     writer,
                     dumpFile.get(),
                     dictionaries,
@@ -200,6 +222,10 @@ public class CLI implements Callable<Integer> {
 
         Path dictionariesDir(Preferences preferences) {
             return dictionariesDir != null ? dictionariesDir : preferences.dictionariesDir();
+        }
+
+        EntryLayout entryLayout(Preferences preferences) {
+            return entryLayout != null ? entryLayout : preferences.entryLayout();
         }
     }
 }

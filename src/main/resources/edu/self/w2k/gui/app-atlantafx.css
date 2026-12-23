@@ -121,3 +121,11 @@
     -color-button-fg: -color-fg-default;
     -color-button-border: -color-border-default;
 }
+
+.grip {
+    -fx-background-color: -color-fg-default;
+}
+
+.entry-page {
+    -fx-border-color: -color-border-default;
+}

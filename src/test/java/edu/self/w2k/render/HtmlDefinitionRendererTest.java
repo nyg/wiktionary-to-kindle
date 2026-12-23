@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.model.WiktionaryEntry;
 import edu.self.w2k.model.WiktionaryExample;
 import edu.self.w2k.model.WiktionaryForm;
@@ -14,6 +15,8 @@ import edu.self.w2k.model.WiktionarySense;
 import edu.self.w2k.model.WiktionarySound;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,6 +71,36 @@ class HtmlDefinitionRendererTest {
                 + "<div>≈ réception</div>"
                 + "<div>&#160;</div>"
                 + "<div><i>Forms:</i></div><ul><li>pl.: accueils</li></ul>");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            definitions                                 | <div>An animal.</div>
+            definitions+examples                        | <div>An animal.<ul><li>The cat sat.</li></ul></div>
+            pronunciation,part-of-speech,definitions    | <div>/kat/ <i>noun</i></div><div>An animal.</div>
+            etymology,-,definitions,synonyms            | <div>[From Latin cattus.]</div><div>&#160;</div><div>An animal.</div><div>≈ feline</div>
+            forms,definitions,-,pronunciation           | <div><i>Forms:</i></div><ul><li>pl.: cats</li></ul><div>An animal.</div><div>&#160;</div><div>/kat/</div>
+            """)
+    void should_show_the_parts_in_the_order_of_the_layout(String layout, String html) {
+        // Given
+        WiktionarySense sense = new WiktionarySense(List.of("An animal."),
+                List.of(new WiktionaryExample("The cat sat.")), List.of());
+        WiktionaryForm plural = new WiktionaryForm("cats", List.of("plural"), null, null);
+        WiktionaryEntry entry = new WiktionaryEntry("cat", "en", "noun", List.of(sense), List.of(plural))
+                .withSounds(List.of(new WiktionarySound("/kat/")))
+                .withEtymologyText("From Latin cattus.")
+                .withSynonyms(List.of(new WiktionaryLinkage("feline")));
+        HtmlDefinitionRenderer unit = new HtmlDefinitionRenderer("en", EntryLayout.parse(layout));
+
+        // When
+        Optional<RenderedEntry> result = unit.render(entry);
+
+        // Then
+        assertThat(result).isPresent();
+        assertThat(result.get().html()).isEqualTo(html);
+        assertThat(result.get().inflectionForms())
+                .as("a lookup finds the entry whether or not it shows its forms")
+                .containsExactly("cats");
     }
 
     @Test

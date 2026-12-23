@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Properties;
 
+import lombok.With;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -36,6 +37,7 @@ import lombok.extern.slf4j.Slf4j;
  * @param theme                    look of the desktop window; read by the GUI only, ignored by the CLI
  * @param deleteIntermediateFiles  whether to drop the HTML/OPF/NCX/cover working files once the
  *                                 {@code .mobi} they produced has been built
+ * @param entryLayout              what an entry shows, and in which order
  */
 @Slf4j
 public record Preferences(Path dumpsDir,
@@ -43,7 +45,8 @@ public record Preferences(Path dumpsDir,
                           Optional<Path> kindlingCliPath,
                           Optional<String> kindlingVersion,
                           AppTheme theme,
-                          boolean deleteIntermediateFiles) {
+                          boolean deleteIntermediateFiles,
+                          @With EntryLayout entryLayout) {
 
     public Preferences {
         dumpsDir = absolute(dumpsDir);
@@ -59,12 +62,15 @@ public record Preferences(Path dumpsDir,
     private static final String KEY_KINDLING_VERSION = "kindlingVersion";
     private static final String KEY_THEME = "theme";
     private static final String KEY_DELETE_INTERMEDIATE_FILES = "deleteIntermediateFiles";
+    private static final String KEY_ENTRY_LAYOUT = "entryLayout";
 
     private static final String FILE_COMMENT = """
             %s preferences. Blank or missing values fall back to the defaults.
             kindlingVersion accepts a release tag such as v0.28.0; blank uses the pinned default.
             theme accepts javafx, cupertino or primer, and only the desktop app reads it.
-            deleteIntermediateFiles accepts true or false, and both front-ends read it."""
+            deleteIntermediateFiles accepts true or false, and both front-ends read it.
+            entryLayout accepts full, or a list such as definitions+examples,-,etymology, where - is a blank line;
+            both front-ends read it."""
             .formatted(AppInfo.SLUG);
 
     public static Preferences defaults() {
@@ -74,12 +80,18 @@ public record Preferences(Path dumpsDir,
                                Optional.empty(),
                                Optional.empty(),
                                AppTheme.defaultForThisPlatform(),
-                               false);
+                               false,
+                               EntryLayout.FULL);
+    }
+
+    /** The file both front-ends share. */
+    public static Path defaultFile() {
+        return AppPaths.configDir().resolve(FILE_NAME);
     }
 
     /** Loads from the standard location, falling back to {@link #defaults()} if unreadable. */
     public static Preferences load() {
-        return load(AppPaths.configDir().resolve(FILE_NAME));
+        return load(defaultFile());
     }
 
     /**
@@ -109,12 +121,10 @@ public record Preferences(Path dumpsDir,
                 value(props, KEY_THEME).flatMap(AppTheme::fromKey).orElse(defaults.theme()),
                 value(props, KEY_DELETE_INTERMEDIATE_FILES)
                         .map(Boolean::parseBoolean)
-                        .orElse(defaults.deleteIntermediateFiles()));
-    }
-
-    /** Writes to the standard location, creating the config directory if needed. */
-    public Path store() throws IOException {
-        return store(AppPaths.configDir().resolve(FILE_NAME));
+                        .orElse(defaults.deleteIntermediateFiles()),
+                value(props, KEY_ENTRY_LAYOUT)
+                        .flatMap(Preferences::entryLayout)
+                        .orElse(defaults.entryLayout()));
     }
 
     public Path store(Path file) throws IOException {
@@ -125,6 +135,7 @@ public record Preferences(Path dumpsDir,
         props.setProperty(KEY_KINDLING_VERSION, kindlingVersion.orElse(""));
         props.setProperty(KEY_THEME, theme.key());
         props.setProperty(KEY_DELETE_INTERMEDIATE_FILES, Boolean.toString(deleteIntermediateFiles));
+        props.setProperty(KEY_ENTRY_LAYOUT, entryLayout.format());
 
         Path parent = file.getParent();
         if (parent != null) {
@@ -144,6 +155,16 @@ public record Preferences(Path dumpsDir,
 
     private static Optional<Path> path(Properties props, String key) {
         return value(props, key).map(Path::of);
+    }
+
+    private static Optional<EntryLayout> entryLayout(String text) {
+        try {
+            return Optional.of(EntryLayout.parse(text));
+        }
+        catch (IllegalArgumentException e) {
+            log.warn("Ignoring {} in the preferences: {}", KEY_ENTRY_LAYOUT, e.getMessage());
+            return Optional.empty();
+        }
     }
 
     private static Path absolute(Path path) {
