@@ -125,6 +125,7 @@ find_app_jar() {
 # stubs. Selecting by the presence of module-info.class rather than by filename keeps this correct if
 # OpenJFX ever changes its naming, and stops a stub shadowing the real module on the module path.
 collect_javafx_modules() {
+  local java_home="$1"
   rm -rf "$JAVAFX_MODS_DIR"
   mkdir -p "$JAVAFX_MODS_DIR"
 
@@ -141,8 +142,9 @@ collect_javafx_modules() {
   for candidate in "$staging"/*.jar; do
     [[ -e "$candidate" ]] || continue
     # Captured into a variable rather than piped into `grep -q`: grep exits on the first match,
-    # which SIGPIPEs unzip, and under `set -o pipefail` that makes the whole test look false.
-    listing="$(unzip -l "$candidate" 2>/dev/null || true)"
+    # which SIGPIPEs jar, and under `set -o pipefail` that makes the whole test look false.
+    # The JDK's jar rather than unzip, which Git for Windows no longer ships in its bash.
+    listing="$("$java_home/bin/jar" --list --file "$candidate")"
     if [[ "$listing" == *module-info.class* ]]; then
       cp "$candidate" "$JAVAFX_MODS_DIR/"
       kept=$((kept + 1))
@@ -306,7 +308,7 @@ main() {
   log "packaging $APP_NAME $version (${PACKAGE_TYPES[*]}) from $(basename "$jar")"
   mkdir -p "$BUILD_DIR"
 
-  collect_javafx_modules
+  collect_javafx_modules "$java_home"
   build_runtime "$java_home"
   verify_runtime
   stage_input "$jar"
