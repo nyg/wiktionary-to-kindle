@@ -10,6 +10,7 @@ import lombok.With;
 @With
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record WiktionaryEntry(String word,
+                              String lang,
                               @JsonProperty("lang_code") String langCode,
                               String pos,
                               @JsonProperty("pos_title") String posTitle,
@@ -34,6 +35,6 @@ public record WiktionaryEntry(String word,
 
     public WiktionaryEntry(String word, String langCode, String pos,
                            List<WiktionarySense> senses, List<WiktionaryForm> forms) {
-        this(word, langCode, pos, null, null, null, null, null, senses, forms, null, null);
+        this(word, null, langCode, pos, null, null, null, null, null, senses, forms, null, null);
     }
 }
