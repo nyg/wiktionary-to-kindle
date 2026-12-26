@@ -1,6 +1,12 @@
 # Changelog
 
 
+## [2.4.1](https://github.com/nyg/wiktionary-to-kindle/compare/v2.4.0..v2.4.1) - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- [`2b0006c`](https://github.com/nyg/wiktionary-to-kindle/commit/2b0006c87af6aedd6188ae656e6743deb83f2714) *(render)* Drop the whole etymology tree ([#129](https://github.com/nyg/wiktionary-to-kindle/issues/129))
+
 ## [2.4.0](https://github.com/nyg/wiktionary-to-kindle/compare/v2.3.1..v2.4.0) - 2026-12-26
 
 ### ⛰️  Features
