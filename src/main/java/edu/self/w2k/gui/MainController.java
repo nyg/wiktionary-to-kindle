@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import edu.self.w2k.config.AppInfo;
 import edu.self.w2k.config.AppTheme;
 import edu.self.w2k.config.AppVersion;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.LanguageCatalog;
 import edu.self.w2k.config.LanguageCatalog.Language;
 import edu.self.w2k.config.Preferences;
@@ -109,6 +110,7 @@ public class MainController {
     @FXML private VBox form;
     @FXML private ComboBox<Language> editionCombo;
     @FXML private ComboBox<Language> wordLanguageCombo;
+    @FXML private Label entryLayoutSummary;
     @FXML private Label titlePreview;
     @FXML private Button startButton;
     @FXML private Button cancelButton;
@@ -129,6 +131,7 @@ public class MainController {
     private final UiLogAppender logAppender;
     private final KaikkiCatalog catalog;
     private final DesktopPlatform platform;
+    private final Path preferencesFile;
     private final MainViewModel viewModel = new MainViewModel();
     private final AtomicLong wordLanguageRequests = new AtomicLong();
     private final AtomicBoolean wakePending = new AtomicBoolean();
@@ -149,20 +152,26 @@ public class MainController {
     }
 
     public MainController(UiLogAppender logAppender, KaikkiCatalog catalog, DesktopPlatform platform) {
+        this(logAppender, catalog, platform, Preferences.defaultFile());
+    }
+
+    MainController(UiLogAppender logAppender, KaikkiCatalog catalog, DesktopPlatform platform, Path preferencesFile) {
         this.logAppender = logAppender;
         this.catalog = catalog;
         this.platform = platform;
+        this.preferencesFile = preferencesFile;
     }
 
     @FXML
     void initialize() {
-        viewModel.preferencesProperty().set(Preferences.load());
+        viewModel.preferencesProperty().set(Preferences.load(preferencesFile));
 
         root.getStyleClass().add(platform.styleClass());
         setUpHeader();
         setUpMenus();
         setUpFormLabels();
         setUpLanguagePickers();
+        entryLayoutSummary.textProperty().bind(viewModel.entryLayoutSummaryProperty());
         setUpProgressBindings();
         setUpLogConsole();
         setUpLogDisclosure();
@@ -558,6 +567,19 @@ public class MainController {
         return viewModel.preferencesProperty().map(Preferences::theme);
     }
 
+    @FXML
+    void onEntryLayout() {
+        EntryLayoutDialog dialog = new EntryLayoutDialog(
+                viewModel.preferencesProperty().get().entryLayout(), platform);
+        dressDialog(dialog);
+        dialog.showAndWait().ifPresent(this::useEntryLayout);
+    }
+
+    void useEntryLayout(EntryLayout layout) {
+        viewModel.preferencesProperty().set(viewModel.preferencesProperty().get().withEntryLayout(layout));
+        storePreferences();
+    }
+
     void onPreferences() {
         PreferencesDialog dialog = new PreferencesDialog(viewModel.preferencesProperty().get());
         dialog.setTitle(platform.settingsTitle());
@@ -568,13 +590,17 @@ public class MainController {
                     viewModel.preferencesProperty().set(updated);
                     dumpsLocationLabel.setText(updated.dumpsDir().toString());
                     refreshDumps();
-                    try {
-                        updated.store();
-                    }
-                    catch (IOException e) {
-                        log.error("Could not save preferences: {}", e.getLocalizedMessage());
-                    }
+                    storePreferences();
                 });
+    }
+
+    private void storePreferences() {
+        try {
+            viewModel.preferencesProperty().get().store(preferencesFile);
+        }
+        catch (IOException e) {
+            log.error("Could not save preferences: {}", e.getLocalizedMessage());
+        }
     }
 
     void onAbout() {

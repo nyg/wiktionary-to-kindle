@@ -73,6 +73,13 @@
                                 <Label text="Word language" styleClass="form-label" HBox.hgrow="ALWAYS"/>
                                 <ComboBox fx:id="wordLanguageCombo" styleClass="form-field"/>
                             </HBox>
+                            <HBox styleClass="form-row">
+                                <Label text="Entry layout" styleClass="form-label" HBox.hgrow="ALWAYS"/>
+                                <HBox styleClass="form-field, entry-layout-field">
+                                    <Label fx:id="entryLayoutSummary" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                    <Button text="Customize…" minWidth="-Infinity" onAction="#onEntryLayout"/>
+                                </HBox>
+                            </HBox>
                             <HBox styleClass="form-row, last">
                                 <Label text="Dictionary title" styleClass="form-label" HBox.hgrow="ALWAYS"/>
                                 <Label fx:id="titlePreview" styleClass="form-field, title-preview"/>

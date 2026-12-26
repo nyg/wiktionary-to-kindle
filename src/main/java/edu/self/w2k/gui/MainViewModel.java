@@ -2,7 +2,11 @@ package edu.self.w2k.gui;
 
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
+import java.util.stream.Collectors;
 
+import edu.self.w2k.config.EntryLayout;
+import edu.self.w2k.config.EntryPart;
 import edu.self.w2k.config.LanguageCatalog.Language;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.dump.DumpFile;
@@ -38,6 +42,7 @@ public class MainViewModel {
     private final ObjectProperty<Language> edition = new SimpleObjectProperty<>();
     private final ObjectProperty<Language> wordLanguage = new SimpleObjectProperty<>();
     private final StringProperty title = new SimpleStringProperty("");
+    private final StringProperty entryLayoutSummary = new SimpleStringProperty("");
     private final ObjectProperty<ProgressSnapshot> progress =
             new SimpleObjectProperty<>(ProgressSnapshot.idle());
     private final BooleanProperty running = new SimpleBooleanProperty(false);
@@ -54,6 +59,7 @@ public class MainViewModel {
 
     public MainViewModel() {
         title.bind(Bindings.createStringBinding(this::computeTitle, edition, wordLanguage));
+        entryLayoutSummary.bind(preferences.map(current -> summaryOf(current.entryLayout())));
         startable.bind(edition.isNotNull().and(wordLanguage.isNotNull()).and(running.not()));
         wordLanguageSelectable.bind(edition.isNotNull());
         statusShown.bind(running.or(progress.isNotEqualTo(ProgressSnapshot.idle())));
@@ -67,6 +73,20 @@ public class MainViewModel {
         }
         // Argument order matches the CLI: the word language is the source, the edition the target.
         return DictionaryTitles.autoTitle(src.code(), trg.code());
+    }
+
+    private static String summaryOf(EntryLayout layout) {
+        if (layout.equals(EntryLayout.FULL)) {
+            return "Everything";
+        }
+        String parts = layout.parts().stream()
+                             .filter(part -> part != EntryPart.BLANK_LINE)
+                             .map(part -> part == EntryPart.DEFINITIONS && layout.examples()
+                                     ? part.label() + " with examples"
+                                     : part.label())
+                             .collect(Collectors.joining(", "))
+                             .toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(parts.charAt(0)) + parts.substring(1);
     }
 
     /** Applies a listener callback, replacing the current progress display. */
@@ -100,6 +120,10 @@ public class MainViewModel {
 
     public ReadOnlyStringProperty titleProperty() {
         return title;
+    }
+
+    public ReadOnlyStringProperty entryLayoutSummaryProperty() {
+        return entryLayoutSummary;
     }
 
     public ObjectProperty<ProgressSnapshot> progressProperty() {

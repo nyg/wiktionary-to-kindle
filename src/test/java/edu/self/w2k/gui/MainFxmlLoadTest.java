@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import atlantafx.base.theme.CupertinoLight;
 import edu.self.w2k.config.AppTheme;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.dump.DumpFile;
 import edu.self.w2k.kaikki.KaikkiCatalog;
@@ -35,6 +36,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.Label;
@@ -65,6 +67,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -566,6 +569,44 @@ class MainFxmlLoadTest {
     }
 
     @Test
+    void should_open_on_the_saved_entry_layout_and_save_a_new_one_at_once(@TempDir Path tmp) throws Exception {
+        if (!toolkitReady) {
+            abort("No JavaFX toolkit available");
+        }
+
+        Path file = tmp.resolve("preferences.properties");
+        Preferences.defaults().withEntryLayout(EntryLayout.parse("definitions")).store(file);
+
+        MainController controller = loadOnFxThread(new AtomicReference<>(), DesktopPlatform.current(), file);
+        Label summary = readField(controller, "entryLayoutSummary", Label.class);
+
+        assertThat(summary.getText()).isEqualTo("Definitions");
+
+        onFxThread(() -> controller.useEntryLayout(EntryLayout.parse("etymology,-,definitions")));
+
+        assertThat(summary.getText()).isEqualTo("Etymology, definitions");
+        assertThat(Preferences.load(file).entryLayout())
+                .as("the command line reads the same file, so the layout is saved at once")
+                .isEqualTo(EntryLayout.parse("etymology,-,definitions"));
+    }
+
+    @Test
+    void should_keep_the_entry_layout_when_the_settings_dialog_is_saved() throws Exception {
+        if (!toolkitReady) {
+            abort("No JavaFX toolkit available");
+        }
+
+        Preferences current = Preferences.defaults().withEntryLayout(EntryLayout.parse("definitions"));
+        AtomicReference<Preferences> saved = new AtomicReference<>();
+
+        onFxThread(() -> saved.set(new PreferencesDialog(current).getResultConverter().call(ButtonType.OK)));
+
+        assertThat(saved.get())
+                .as("the dialog does not show the entry layout, so it must hand it back unchanged")
+                .isEqualTo(current);
+    }
+
+    @Test
     void should_keep_the_log_and_the_status_out_of_the_way_when_the_window_opens() throws Exception {
         if (!toolkitReady) {
             abort("No JavaFX toolkit available");
@@ -958,6 +999,11 @@ class MainFxmlLoadTest {
 
     private static MainController loadOnFxThread(AtomicReference<Parent> root, DesktopPlatform platform)
             throws Exception {
+        return loadOnFxThread(root, platform, Preferences.defaultFile());
+    }
+
+    private static MainController loadOnFxThread(AtomicReference<Parent> root, DesktopPlatform platform,
+                                                 Path preferencesFile) throws Exception {
         AtomicReference<MainController> controller = new AtomicReference<>();
         AtomicReference<Throwable> failure = new AtomicReference<>();
         CountDownLatch done = new CountDownLatch(1);
@@ -965,7 +1011,8 @@ class MainFxmlLoadTest {
         Platform.runLater(() -> {
             try {
                 FXMLLoader loader = new FXMLLoader(App.class.getResource(App.MAIN_FXML));
-                loader.setControllerFactory(_ -> new MainController(new UiLogAppender(), offlineCatalog(), platform));
+                loader.setControllerFactory(_ -> new MainController(
+                        new UiLogAppender(), offlineCatalog(), platform, preferencesFile));
                 root.set(loader.load());
                 controller.set(loader.getController());
             }
