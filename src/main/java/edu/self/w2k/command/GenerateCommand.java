@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -76,7 +77,7 @@ public class GenerateCommand implements Command {
         try (Stream<LexiconEntry> stream = parser.parse(dumpFile, srcLang)
                 .flatMap(e -> renderer.render(e)
                         .map(r -> new LexiconEntry(e.word(), r.html(), r.inflectionForms(), r.formOfLemmas(),
-                                r.counterpartForms()))
+                                r.counterpartForms(), e.pos()))
                         .stream())) {
             stream.forEach(e -> {
                 // The only cancellation point in the pipeline's longest stage: a multi-gigabyte dump
@@ -112,7 +113,11 @@ public class GenerateCommand implements Command {
      * {@code <idx:iform>} index, so keeping these as standalone headwords makes them dead ends. When
      * every entry under a key is a form-of entry with at least one lemma present in the dictionary,
      * the whole key is dropped and each entry's word registered as an inflection form on its
-     * lemma(s), so a lookup resolves straight to the full lemma entry.
+     * lemma, so a lookup resolves straight to the full lemma entry.
+     * <p>
+     * A lookup only ever opens one entry, the alphabetically first that carries the form. So a form
+     * goes to a single lemma, the first its own entries name, and the other entries that list it
+     * give it up: French <i>suis</i> would otherwise open <i>estre</i>, "archaic spelling of être".
      * <p>
      * Folding is all-or-nothing per key: if anything under the key must stay — a homograph with its
      * own meaning, or a form-of entry whose lemma is absent — the key keeps all its entries. A
@@ -121,7 +126,7 @@ public class GenerateCommand implements Command {
      */
     static void foldFormOfEntries(TreeMap<String, List<LexiconEntry>> grouped) {
         Set<String> realKeys = collectRealKeys(grouped);
-        Map<String, Set<String>> extraIforms = new HashMap<>();
+        Map<String, FoldedForm> foldedForms = new LinkedHashMap<>();
         long folded = 0;
 
         Iterator<Map.Entry<String, List<LexiconEntry>>> it = grouped.entrySet().iterator();
@@ -135,18 +140,48 @@ public class GenerateCommand implements Command {
             }
 
             for (int i = 0; i < entries.size(); i++) {
-                String word = entries.get(i).word().strip();
-                for (String lemmaKey : lemmaKeysPerEntry.get().get(i)) {
-                    extraIforms.computeIfAbsent(lemmaKey, k -> new LinkedHashSet<>()).add(word);
-                }
+                String lemmaKey = lemmaKeysPerEntry.get().get(i).getFirst();
+                foldedForms.computeIfAbsent(entries.get(i).word().strip(), k -> new FoldedForm(lemmaKey, new HashSet<>()))
+                           .partsOfSpeech().add(entries.get(i).pos());
             }
             folded += entries.size();
             it.remove();
         }
 
+        dropFormsOfOtherLemmas(grouped, foldedForms);
+
+        Map<String, Set<String>> extraIforms = new HashMap<>();
+        foldedForms.forEach((form, page) ->
+                extraIforms.computeIfAbsent(page.lemmaKey(), k -> new LinkedHashSet<>()).add(form));
         mergeExtraIforms(grouped, extraIforms);
 
         log.info("Folded {} form-of entries into their lemma's inflection index", folded);
+    }
+
+    /**
+     * What the entries of a folded word say about it.
+     *
+     * @param lemmaKey      the lemma they name first
+     * @param partsOfSpeech the parts of speech they cover
+     */
+    private record FoldedForm(String lemmaKey, Set<String> partsOfSpeech) {
+
+        /**
+         * Only for a part of speech the word's own entries cover: <i>pigeons</i> has a verb entry
+         * alone, for <i>piger</i>, which is no reason to take the word away from the noun <i>pigeon</i>.
+         */
+        private boolean isTakenFrom(String key, LexiconEntry entry) {
+            return !lemmaKey.equals(key) && partsOfSpeech.contains(entry.pos());
+        }
+    }
+
+    private static void dropFormsOfOtherLemmas(TreeMap<String, List<LexiconEntry>> grouped, Map<String, FoldedForm> foldedForms) {
+        grouped.forEach((key, entries) -> entries.replaceAll(entry -> {
+            List<String> kept = entry.inflectionForms().stream()
+                    .filter(form -> !foldedForms.containsKey(form) || !foldedForms.get(form).isTakenFrom(key, entry))
+                    .toList();
+            return kept.size() == entry.inflectionForms().size() ? entry : entry.withInflectionForms(kept);
+        }));
     }
 
     /**

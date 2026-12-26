@@ -292,7 +292,7 @@ class GenerateCommandTest {
     }
 
     @Test
-    void should_register_iform_on_every_lemma_when_form_references_two_words() throws Exception {
+    void should_register_iform_on_the_first_lemma_only_when_form_references_two_words() throws Exception {
         // Given — "mari" is dative/ablative of both "mare" (sea) and "mas" (male)
         GenerateCommand unit = new GenerateCommand(parser, renderer, writer, tmp.resolve("dump.jsonl.gz"), tmp, "fr", "la", "Test Title");
         WiktionaryEntry sea = new WiktionaryEntry("mare", "la", "noun", List.of(), List.of());
@@ -307,13 +307,66 @@ class GenerateCommandTest {
         // When
         unit.run();
 
-        // Then — the form-of entry is folded and its word indexed on both lemmas
+        // Then — a lookup opens a single entry, so the word is indexed on the lemma named first
         ArgumentCaptor<TreeMap<String, List<LexiconEntry>>> captor = ArgumentCaptor.captor();
         verify(writer).write(captor.capture(), eq("fr"), eq("la"), eq("Test Title"), eq(tmp));
         TreeMap<String, List<LexiconEntry>> captured = captor.getValue();
         assertThat(captured).containsOnlyKeys("mare", "mas");
         assertThat(captured.get("mare").getFirst().inflectionForms()).containsExactly("mari");
-        assertThat(captured.get("mas").getFirst().inflectionForms()).containsExactly("mari");
+        assertThat(captured.get("mas").getFirst().inflectionForms()).isEmpty();
+    }
+
+    @Test
+    void should_leave_a_form_to_the_lemma_its_own_entries_name_first_when_other_entries_list_it_too() throws Exception {
+        // Given — "estre" and "suivre" sort before "être", and a lookup opens the first entry with the form
+        GenerateCommand unit = new GenerateCommand(parser, renderer, writer, tmp.resolve("dump.jsonl.gz"), tmp, "fr", "en", "Test Title");
+        WiktionaryEntry archaic = new WiktionaryEntry("estre", "fr", "verb", List.of(), List.of());
+        WiktionaryEntry follow = new WiktionaryEntry("suivre", "fr", "verb", List.of(), List.of());
+        WiktionaryEntry be = new WiktionaryEntry("être", "fr", "verb", List.of(), List.of());
+        WiktionaryEntry formOfBe = new WiktionaryEntry("suis", "fr", "verb", List.of(), List.of());
+        WiktionaryEntry formOfFollow = new WiktionaryEntry("suis", "fr", "verb", List.of(), List.of());
+        when(parser.parse(any(Path.class), eq("fr")))
+                .thenReturn(Stream.of(archaic, follow, be, formOfBe, formOfFollow));
+        when(renderer.render(any()))
+                .thenReturn(Optional.of(new RenderedEntry("<def>archaic spelling of être</def>", List.of("suis", "estoit"), List.of())))
+                .thenReturn(Optional.of(new RenderedEntry("<def>to follow</def>", List.of("suis", "suivent"), List.of())))
+                .thenReturn(Optional.of(new RenderedEntry("<def>to be</def>", List.of("suis", "sera"), List.of())))
+                .thenReturn(Optional.of(new RenderedEntry("<def>first-person singular of être</def>", List.of(), List.of("être"))))
+                .thenReturn(Optional.of(new RenderedEntry("<def>first-person singular of suivre</def>", List.of(), List.of("suivre"))));
+
+        // When
+        unit.run();
+
+        // Then
+        ArgumentCaptor<TreeMap<String, List<LexiconEntry>>> captor = ArgumentCaptor.captor();
+        verify(writer).write(captor.capture(), eq("fr"), eq("en"), eq("Test Title"), eq(tmp));
+        TreeMap<String, List<LexiconEntry>> captured = captor.getValue();
+        assertThat(captured).containsOnlyKeys("estre", "suivre", "être");
+        assertThat(captured.get("estre").getFirst().inflectionForms()).containsExactly("estoit");
+        assertThat(captured.get("suivre").getFirst().inflectionForms()).containsExactly("suivent");
+        assertThat(captured.get("être").getFirst().inflectionForms()).containsExactly("suis", "sera");
+    }
+
+    @Test
+    void should_keep_a_form_on_an_entry_when_its_own_entries_only_cover_another_part_of_speech() throws Exception {
+        // Given
+        GenerateCommand unit = new GenerateCommand(parser, renderer, writer, tmp.resolve("dump.jsonl.gz"), tmp, "fr", "en", "Test Title");
+        WiktionaryEntry noun = new WiktionaryEntry("pigeon", "fr", "noun", List.of(), List.of());
+        WiktionaryEntry verb = new WiktionaryEntry("piger", "fr", "verb", List.of(), List.of());
+        WiktionaryEntry formOfVerb = new WiktionaryEntry("pigeons", "fr", "verb", List.of(), List.of());
+        when(parser.parse(any(Path.class), eq("fr"))).thenReturn(Stream.of(noun, verb, formOfVerb));
+        when(renderer.render(any()))
+                .thenReturn(Optional.of(new RenderedEntry("<def>pigeon</def>", List.of("pigeons"), List.of())))
+                .thenReturn(Optional.of(new RenderedEntry("<def>to get it</def>", List.of(), List.of())))
+                .thenReturn(Optional.of(new RenderedEntry("<def>first-person plural of piger</def>", List.of(), List.of("piger"))));
+
+        // When
+        unit.run();
+
+        // Then
+        ArgumentCaptor<TreeMap<String, List<LexiconEntry>>> captor = ArgumentCaptor.captor();
+        verify(writer).write(captor.capture(), eq("fr"), eq("en"), eq("Test Title"), eq(tmp));
+        assertThat(captor.getValue().get("pigeon").getFirst().inflectionForms()).containsExactly("pigeons");
     }
 
     @Test
