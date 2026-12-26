@@ -1,6 +1,21 @@
 # Changelog
 
 
+## [2.4.0](https://github.com/nyg/wiktionary-to-kindle/compare/v2.3.1..v2.4.0) - 2026-12-26
+
+### ⛰️  Features
+
+- [`9e766a8`](https://github.com/nyg/wiktionary-to-kindle/commit/9e766a8cb0da60e7a64093113d5f4773f9274379) Arrange the parts of dictionary entries ([#127](https://github.com/nyg/wiktionary-to-kindle/issues/127))
+
+### 🐛 Bug Fixes
+
+- [`78c182e`](https://github.com/nyg/wiktionary-to-kindle/commit/78c182e80227afad4c0bf7488d87ef35519c4f26) Open the right lemma for forms shared by several entries ([#128](https://github.com/nyg/wiktionary-to-kindle/issues/128))
+
+### ⚙️ Miscellaneous
+
+- [`139c7dc`](https://github.com/nyg/wiktionary-to-kindle/commit/139c7dce685a38eac87af1b47b1a95e21c5d1ada) *(deps)* Update kindling-cli to v0.46.4 ([#125](https://github.com/nyg/wiktionary-to-kindle/issues/125))
+- [`b4b05e4`](https://github.com/nyg/wiktionary-to-kindle/commit/b4b05e4567ae1c14b2150aef87c28ba9ced2a980) *(deps)* Update kindling-cli to v0.46.3 ([#124](https://github.com/nyg/wiktionary-to-kindle/issues/124))
+
 ## [2.3.1](https://github.com/nyg/wiktionary-to-kindle/compare/v2.3.0..v2.3.1) - 2026-12-06
 
 ### 🐛 Bug Fixes
