@@ -10,9 +10,10 @@ public record LexiconEntry(String word,
                            String definition,
                            List<String> inflectionForms,
                            List<String> formOfLemmas,
-                           Map<String, List<String>> counterpartForms) {
+                           Map<String, List<String>> counterpartForms,
+                           String pos) {
 
     public LexiconEntry(String word, String definition, List<String> inflectionForms, List<String> formOfLemmas) {
-        this(word, definition, inflectionForms, formOfLemmas, Map.of());
+        this(word, definition, inflectionForms, formOfLemmas, Map.of(), "");
     }
 }

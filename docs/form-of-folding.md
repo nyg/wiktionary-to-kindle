@@ -36,7 +36,15 @@ into their lemma's inflection index:
 - A key is folded when **every** entry under it is form-of-only, each with at least one
   lemma that exists in the dictionary (and a word usable as a lookup key). The key's
   entries are removed and each entry's word is registered as an inflection form on its
-  lemma(s). Lookup then falls through to the iform alias and lands on the full lemma entry.
+  lemma. Lookup then falls through to the iform alias and lands on the full lemma entry.
+
+### One form, one lemma
+
+A lookup opens a single entry: of all the entries that carry the form, the alphabetically first. Many forms are carried by several, because spelling variants and homographs list them in their own tables. French *suis* is in the tables of *estre* ("archaic spelling of être"), *suivre* and *être*, so it used to open *estre*, and *connais* opened *connaitre* ("post-1990 spelling of connaître").
+
+The form's own page settles it. Its entries name the lemma, in the order Wiktionary's editors chose, which puts the common reading first. So a folded form goes to the first lemma its entries name that exists in the dictionary, and `dropFormsOfOtherLemmas()` takes it away from the other entries.
+
+The page only speaks for the parts of speech it covers. The page *pigeons* has a verb section alone, for *piger*, so the noun *pigeon* keeps the form. A form without a page of its own stays wherever it is listed.
 
 ### Folding is all-or-nothing per key
 
@@ -59,13 +67,11 @@ Counts are from the Latin subset of the 2026-05-02 fr dump (99 653 lookup keys).
 | One entry mixing form-of and independent senses | *cautus* (participle of *caveo* + "prudent") | Never flagged form-of-only; stays a regular headword with all glosses |
 | Form-of whose lemma is missing | *petit* → *petere* (absent) | Kept as a dead-end card — better than nothing |
 | Chain: form → intermediate that is itself form-of-only | — | Kept: folding into another dead end would not help |
-| Form of **two** different lemmas | *mari* → *mare* and *mas* | Folded; the word becomes an iform on *both* lemmas. The firmware resolves the first matching label, so the popup lands on one of them (see limitation below) |
+| Form of **two** different lemmas | *mari* → *mare* and *mas* | Folded; the word becomes an iform on *mare*, the lemma named first (see limitation below) |
 
 ## Known limitations
 
-- **Multi-lemma forms surface one lemma.** *mari* is indexed under both *mare* and *mas*,
-  but a lookup resolves a single label — kindling's firmware-faithful simulator shows it
-  lands on *mare*. The relation to *mas* is not visible from the popup.
+- **Multi-lemma forms surface one lemma.** *mari* opens *mare*, and its relation to *mas* is not visible from the popup.
 - **The inflection gloss disappears for folded words.** Looking up *excipit* shows the
   full *excipio* entry, not "third-person singular present of excipio". The visible
   *Forms:* table on the lemma (non-verbs, ≤ 30 forms) partially compensates. This matches
