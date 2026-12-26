@@ -1,5 +1,7 @@
 package edu.self.w2k.render;
 
+import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Matcher;
@@ -19,6 +21,7 @@ final class Etymology {
     private static final Pattern LANGUAGE_MARKER = Pattern.compile("\\s*\\^\\([^)]*\\)");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
     private static final Pattern LIST_MARKER = Pattern.compile("^[*#:]+\\s*");
+    private static final Pattern NOT_IN_HEADWORD = Pattern.compile("[\\p{M}\\p{Cf}*]");
 
     private Etymology() {}
 
@@ -34,7 +37,7 @@ final class Etymology {
     static List<String> linesOf(WiktionaryEntry entry) {
         Stream<String> raw = HtmlText.isBlank(entry.etymologyText())
                 ? entry.etymologyTexts().stream().filter(Objects::nonNull).flatMap(String::lines)
-                : withoutTree(entry.etymologyText());
+                : withoutTrees(entry);
         return raw.map(Etymology::cleaned).filter(line -> !line.isEmpty()).toList();
     }
 
@@ -50,13 +53,39 @@ final class Etymology {
         return item.isEmpty() ? "" : BULLET + item;
     }
 
-    // The English edition prints the ancestry tree, one short node per line, ahead of the prose.
-    private static Stream<String> withoutTree(String text) {
-        if (!text.startsWith(TREE_HEADING)) {
-            return text.lines();
+    // The English edition prints an ancestry tree, one node per line, ahead of the prose. Its last
+    // node is the word itself. Neither a period nor the length tells a node from prose: nodes carry
+    // abbreviations ("Proto-Indo-European *gʷerh₃-der."), and prose can be a short unpunctuated line.
+    private static Stream<String> withoutTrees(WiktionaryEntry entry) {
+        List<String> lines = entry.etymologyText().lines().toList();
+        String lastNode = bare(entry.lang() + " " + entry.word());
+        List<String> prose = new ArrayList<>();
+        int next = 0;
+        while (next < lines.size()) {
+            String line = lines.get(next++);
+            if (line.equals(TREE_HEADING)) {
+                next += treeLength(lines.subList(next, lines.size()), lastNode);
+            }
+            else {
+                prose.add(line);
+            }
         }
-        return text.lines()
-                .skip(1)
-                .dropWhile(line -> line.length() < LONGEST_TREE_LINE && !line.endsWith("."));
+        return prose.stream();
+    }
+
+    private static int treeLength(List<String> lines, String lastNode) {
+        int nextTree = lines.indexOf(TREE_HEADING);
+        List<String> section = nextTree < 0 ? lines : lines.subList(0, nextTree);
+        int last = section.stream().map(Etymology::bare).toList().lastIndexOf(lastNode);
+        return last >= 0 ? last + 1 : (int) section.stream().takeWhile(Etymology::looksLikeNode).count();
+    }
+
+    private static boolean looksLikeNode(String line) {
+        return line.length() < LONGEST_TREE_LINE && !line.endsWith(".");
+    }
+
+    // A node spells the word with the macrons, accents and reconstruction asterisk its headword lacks.
+    private static String bare(String text) {
+        return NOT_IN_HEADWORD.matcher(Normalizer.normalize(text, Normalizer.Form.NFD)).replaceAll("");
     }
 }

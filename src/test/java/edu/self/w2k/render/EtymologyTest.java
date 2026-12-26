@@ -73,6 +73,87 @@ class EtymologyTest {
     }
 
     @Test
+    void should_drop_the_whole_tree_when_a_node_ends_in_an_abbreviation() {
+        // Given
+        WiktionaryEntry entry = new WiktionaryEntry("gardło", "csb", "noun", List.of(), List.of())
+                .withLang("Kashubian")
+                .withEtymologyText("""
+                        Etymology tree
+                        Proto-Indo-European *gʷerh₃-der.
+                        Proto-Slavic *gъ̀rdlo
+                        Kashubian gardło
+                        Inherited from Proto-Slavic *gъ̀rdlo.""");
+
+        // When
+        List<String> result = Etymology.linesOf(entry);
+
+        // Then
+        assertThat(result).containsExactly("Inherited from Proto-Slavic *gъ̀rdlo.");
+    }
+
+    @Test
+    void should_keep_the_prose_when_it_is_short_and_has_no_period() {
+        // Given
+        WiktionaryEntry entry = new WiktionaryEntry("cadens", "la", "verb", List.of(), List.of())
+                .withLang("Latin")
+                .withEtymologyText("""
+                        Etymology tree
+                        Latin cadō
+                        Latin cadēns
+                        Present active participle of cadō (“fall”)""");
+
+        // When
+        List<String> result = Etymology.linesOf(entry);
+
+        // Then
+        assertThat(result).containsExactly("Present active participle of cadō (“fall”)");
+    }
+
+    @Test
+    void should_drop_the_tree_when_the_word_is_a_reconstruction() {
+        // Given
+        WiktionaryEntry entry = new WiktionaryEntry("durьnъ", "sla-pro", "adj", List.of(), List.of())
+                .withLang("Proto-Slavic")
+                .withEtymologyText("""
+                        Etymology tree
+                        Proto-Indo-European *-nósder.
+                        Proto-Slavic *durьnъ
+                        From *durь + *-ьnъ.""");
+
+        // When
+        List<String> result = Etymology.linesOf(entry);
+
+        // Then
+        assertThat(result).containsExactly("From *durь + *-ьnъ.");
+    }
+
+    @Test
+    void should_drop_every_tree_and_keep_the_prose_around_them_when_the_text_has_several() {
+        // Given
+        WiktionaryEntry entry = new WiktionaryEntry("-о-", "bg", "interfix", List.of(), List.of())
+                .withLang("Bulgarian")
+                .withEtymologyText("""
+                        Of two origins.
+                        Etymology tree
+                        Proto-Slavic *-o-
+                        Bulgarian -о-
+                        For native terms, inherited from Proto-Slavic *-o-.
+                        Etymology tree
+                        Latin -o-lbor.
+                        Bulgarian -о-
+                        For borrowings, borrowed from Latin -o-.""");
+
+        // When
+        List<String> result = Etymology.linesOf(entry);
+
+        // Then
+        assertThat(result).containsExactly(
+                "Of two origins.",
+                "For native terms, inherited from Proto-Slavic *-o-.",
+                "For borrowings, borrowed from Latin -o-.");
+    }
+
+    @Test
     void should_break_the_line_and_draw_a_bullet_when_the_text_carries_wiki_list_items() {
         // Given
         WiktionaryEntry entry = new WiktionaryEntry("είναι", "el", "verb", List.of(), List.of())
