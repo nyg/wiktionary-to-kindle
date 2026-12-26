@@ -21,13 +21,14 @@ class HeadlineTest {
                 .withPosTitle("Nom commun 1")
                 .withTags(List.of("masculine", "letter"))
                 .withSounds(List.of(new WiktionarySound(null), new WiktionarySound("\\ʃa\\"), new WiktionarySound("[ʃɑ]")));
-        StringBuilder html = new StringBuilder();
 
         // When
-        Headline.appendTo(html, "fr", entry);
+        String grammar = Headline.grammar("fr", entry);
+        String pronunciation = Headline.pronunciation(entry);
 
         // Then
-        assertThat(html).hasToString("<div><i>Nom commun, m.</i> \\ʃa\\</div>");
+        assertThat(grammar).isEqualTo("<i>Nom commun, m.</i>");
+        assertThat(pronunciation).isEqualTo("\\ʃa\\");
     }
 
     @Test
@@ -35,13 +36,14 @@ class HeadlineTest {
         // Given
         WiktionaryEntry entry = new WiktionaryEntry("λέξη", "el", "noun", List.of(), List.of())
                 .withSounds(List.of(new WiktionarySound("ˈle.ksi")));
-        StringBuilder html = new StringBuilder();
 
         // When
-        Headline.appendTo(html, "el", entry);
+        String grammar = Headline.grammar("el", entry);
+        String pronunciation = Headline.pronunciation(entry);
 
         // Then
-        assertThat(html).hasToString("<div><i>ουσιαστικό</i> /ˈle.ksi/</div>");
+        assertThat(grammar).isEqualTo("<i>ουσιαστικό</i>");
+        assertThat(pronunciation).isEqualTo("/ˈle.ksi/");
     }
 
     @Test
@@ -53,13 +55,14 @@ class HeadlineTest {
                 .withTags(List.of("masculine", "specifically"));
         WiktionarySense glossless = new WiktionarySense(List.of(), List.of(), List.of());
         WiktionaryEntry entry = new WiktionaryEntry("chat", "fr", "noun", List.of(cat, tomcat, glossless), List.of());
-        StringBuilder html = new StringBuilder();
 
         // When
-        Headline.appendTo(html, "en", entry);
+        String grammar = Headline.grammar("en", entry);
+        String pronunciation = Headline.pronunciation(entry);
 
         // Then
-        assertThat(html).hasToString("<div><i>noun, m.</i></div>");
+        assertThat(grammar).isEqualTo("<i>noun, m.</i>");
+        assertThat(pronunciation).isEmpty();
     }
 
     @Test
@@ -67,25 +70,27 @@ class HeadlineTest {
         // Given
         WiktionaryEntry entry = new WiktionaryEntry("x", "en", null, List.of(), List.of())
                 .withSounds(List.of(new WiktionarySound("/ɛks/")));
-        StringBuilder html = new StringBuilder();
 
         // When
-        Headline.appendTo(html, "en", entry);
+        String grammar = Headline.grammar("en", entry);
+        String pronunciation = Headline.pronunciation(entry);
 
         // Then
-        assertThat(html).hasToString("<div>/ɛks/</div>");
+        assertThat(grammar).isEmpty();
+        assertThat(pronunciation).isEqualTo("/ɛks/");
     }
 
     @Test
-    void should_append_nothing_when_the_entry_has_no_part_of_speech_grammar_or_pronunciation() {
+    void should_be_empty_when_the_entry_has_no_part_of_speech_grammar_or_pronunciation() {
         // Given
         WiktionaryEntry entry = new WiktionaryEntry("x", "en", null, List.of(), List.of());
-        StringBuilder html = new StringBuilder();
 
         // When
-        Headline.appendTo(html, "en", entry);
+        String grammar = Headline.grammar("en", entry);
+        String pronunciation = Headline.pronunciation(entry);
 
         // Then
-        assertThat(html).isEmpty();
+        assertThat(grammar).isEmpty();
+        assertThat(pronunciation).isEmpty();
     }
 }

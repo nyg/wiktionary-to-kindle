@@ -6,11 +6,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.apache.commons.text.StringEscapeUtils;
 
+import edu.self.w2k.config.EntryLayout;
+import edu.self.w2k.config.EntryPart;
 import edu.self.w2k.model.WiktionaryEntry;
 import edu.self.w2k.model.WiktionaryForm;
 import edu.self.w2k.model.WiktionaryFormOf;
@@ -27,20 +27,23 @@ public class HtmlDefinitionRenderer implements DefinitionRenderer {
     // A transliteration is worth reading in the forms table, but no book prints the word in it.
     private static final String ROMANIZATION = "romanization";
 
-    // A Kindle popup ignores CSS margins, and a div stacks flush against the next: a blank line takes a line.
-    private static final String SECTION_BREAK = "<div>&#160;</div>";
-
     // Rows the English and Greek editions list among the forms to name the table's template, not a form.
     private static final Set<String> TEMPLATE_ROW_TAGS = Set.of("inflection-template", "table-tags", "class");
 
     private final String edition;
     private final LabelSource labelSource;
+    private final EntryLayout layout;
 
     public HtmlDefinitionRenderer() {
         this("");
     }
 
     public HtmlDefinitionRenderer(String edition) {
+        this(edition, EntryLayout.FULL);
+    }
+
+    public HtmlDefinitionRenderer(String edition, EntryLayout layout) {
+        this.layout = layout;
         this.edition = edition == null ? "" : edition;
         this.labelSource = LabelSource.forEdition(this.edition);
     }
@@ -55,22 +58,27 @@ public class HtmlDefinitionRenderer implements DefinitionRenderer {
         List<WiktionaryForm> filtered = filterForms(entry.forms());
         List<String> inflectionForms = collectInflectionForms(filtered);
 
-        String html = Stream.of(
-                        section(sb -> {
-                            Headline.appendTo(sb, edition, entry);
-                            senses.appendTo(sb);
-                        }),
-                        section(sb -> Etymology.appendTo(sb, entry)),
-                        section(sb -> RelatedWords.appendTo(sb, entry)),
-                        section(sb -> appendFormsTable(sb, entry.pos(), filtered)))
-                .filter(section -> !section.isEmpty())
-                .collect(Collectors.joining(SECTION_BREAK));
-
-        return Optional.of(new RenderedEntry(html, inflectionForms, collectFormOfLemmas(entry.senses()),
-                PassiveForms.byLemma(filtered)));
+        return Optional.of(new RenderedEntry(htmlOf(entry, senses, filtered), inflectionForms,
+                collectFormOfLemmas(entry.senses()), PassiveForms.byLemma(filtered)));
     }
 
-    private static String section(Consumer<StringBuilder> content) {
+    private String htmlOf(WiktionaryEntry entry, SenseOutline senses, List<WiktionaryForm> filtered) {
+        EntryBody body = new EntryBody();
+        for (EntryPart part : layout.parts()) {
+            switch (part) {
+                case PART_OF_SPEECH -> body.addInline(Headline.grammar(edition, entry));
+                case PRONUNCIATION -> body.addInline(Headline.pronunciation(entry));
+                case DEFINITIONS -> body.addBlock(block(sb -> senses.appendTo(sb, layout.examples())));
+                case ETYMOLOGY -> body.addBlock(block(sb -> Etymology.appendTo(sb, entry)));
+                case SYNONYMS -> body.addBlock(block(sb -> RelatedWords.appendTo(sb, entry)));
+                case FORMS -> body.addBlock(block(sb -> appendFormsTable(sb, entry.pos(), filtered)));
+                case BLANK_LINE -> body.addBlankLine();
+            }
+        }
+        return body.toHtml();
+    }
+
+    private static String block(Consumer<StringBuilder> content) {
         StringBuilder sb = new StringBuilder();
         content.accept(sb);
         return sb.toString();

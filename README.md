@@ -21,6 +21,7 @@ Available as a desktop app that bundles its own Java runtime, or as a command-li
   - [Linux](#linux)
   - [Manual download](#manual-download)
 - [Using the app](#using-the-app)
+  - [Entry layout](#entry-layout)
   - [On your Kindle](#on-your-kindle)
   - [Where files go](#where-files-go)
 - [Command line](#command-line)
@@ -90,7 +91,8 @@ xattr -dr com.apple.quarantine "/Applications/Wiktionary to Kindle.app"
 
 1. Pick a **Wiktionary edition** — which Wiktionary the definitions are written in. The Greek Wiktionary defines words in Greek.
 2. Pick a **word language** — which language's words to include. Any language may appear in any edition.
-3. Press **Build Dictionary**.
+3. If you like, press **Customize…** next to **Entry layout** to decide [what an entry shows](#entry-layout).
+4. Press **Build Dictionary**.
 
 So *edition: Greek, word language: English* gives you an English–Greek dictionary: look up an English word, read the definition in Greek. The title updates as you choose, so you can see what you are about to build.
 
@@ -99,6 +101,19 @@ The first build for an edition downloads its dump, which is 100 MB to several GB
 When it finishes, **Show in Finder** reveals the `.mobi` (*Open file location* on Windows, *Show in Files* on GNOME, *Open Containing Folder* on KDE) — `w2k-dictionary-en-el.mobi` for the example above. Copy it to your Kindle over USB: Send to Kindle, by email or app, stopped accepting `.mobi` files in 2023.
 
 The **Dumps** page lists what has been downloaded, with the Wiktionary edition, generation date and size, and lets you delete dumps you no longer need — worth checking, since they are the largest thing this app puts on your disk.
+
+### Entry layout
+
+A Kindle popup is only a few lines tall, so what comes first matters. **Customize…** lists the parts of an entry beside a live preview:
+
+- drag a part to move it, or select it and use the arrow buttons;
+- untick a part to leave it out, which also makes the file smaller. Only the definitions have to stay, with or without their examples;
+- **Add Blank Line** puts an empty line below the selected part, and **Remove** takes one away;
+- **Reset** goes back to the full layout.
+
+The part of speech and the pronunciation share a line when they are next to each other. A blank line is skipped where a word has nothing to put above or below it.
+
+The layout is remembered, and the command line uses it too. It is not part of the file name, so a new build replaces the previous dictionary for the same pair of languages.
 
 ### On your Kindle
 
@@ -138,6 +153,11 @@ java -jar wiktionary-to-kindle-<version>.jar generate el en
 java -jar wiktionary-to-kindle-<version>.jar download el --dumps-dir ./dumps
 java -jar wiktionary-to-kindle-<version>.jar generate el en --dumps-dir ./dumps --dictionaries-dir ./dictionaries
 
+# Choose what entries show, in order. The parts are part-of-speech, pronunciation, definitions
+# (or definitions+examples), etymology, synonyms and forms; - is a blank line, full is everything
+java -jar wiktionary-to-kindle-<version>.jar generate el en --layout definitions
+java -jar wiktionary-to-kindle-<version>.jar generate el en --layout part-of-speech,definitions+examples,-,etymology
+
 # Pin a kindling release, or use one already installed
 java -jar wiktionary-to-kindle-<version>.jar generate el en --kindling-version vX.Y.Z
 java -jar wiktionary-to-kindle-<version>.jar generate el en --kindling-cli /usr/local/bin/kindling-cli
@@ -146,7 +166,7 @@ java -jar wiktionary-to-kindle-<version>.jar --help
 java -jar wiktionary-to-kindle-<version>.jar --version
 ```
 
-`dl` and `gen` are short aliases. The CLI reads the same preferences file as the desktop app, so both front-ends share one dumps folder and one dictionaries folder: download in the app and generate from the command line, or the reverse, and the dump is found either way. `--dumps-dir` and `--dictionaries-dir` override that per invocation, for scripts that want their own working folders. `download` exits non-zero if the transfer fails.
+`dl` and `gen` are short aliases. The CLI reads the same preferences file as the desktop app, so both front-ends share one dumps folder and one dictionaries folder: download in the app and generate from the command line, or the reverse, and the dump is found either way. `--dumps-dir` and `--dictionaries-dir` override that per invocation, for scripts that want their own working folders, and `--layout` overrides the entry layout chosen in the app. `download` exits non-zero if the transfer fails.
 
 Up to and including 2.0.3 the CLI resolved `dumps/` and `dictionaries/` relative to the working directory and ignored the app's preferences. To keep that behaviour, pass `--dumps-dir ./dumps --dictionaries-dir ./dictionaries`, or move the existing folders into `~/Documents/wiktionary-to-kindle/`.
 
@@ -162,7 +182,7 @@ Up to and including 2.0.3 the CLI resolved `dumps/` and `dictionaries/` relative
 
 ## What an entry shows
 
-Whatever the dump carries for a word, in this order:
+Whatever the dump carries for a word, in this order unless you [change the layout](#entry-layout):
 
 * **Part of speech, gender and pronunciation** — `Nom commun, m. \a.kœj\`. The part of speech is in the edition's own words where kaikki provides them. The Greek and Russian dumps do not, so the app names it for them.
 * **Senses**, numbered when there are several, with sub-senses nested under their parent. Register, region and domain labels lead each one in italics: *(figuratively)*, *(Québec)*.
@@ -178,7 +198,7 @@ The labels wiktextract recognises are stored in English whatever the edition, so
 Wiktionary entries on kaikki include a `forms` array listing every inflected form of the lemma — plurals, declension cases, conjugations, gender-agreement forms. `wiktionary-to-kindle` exposes those forms in two ways:
 
 * **Lookup index** — every form becomes a tap-to-lookup target on Kindle via `<idx:iform>` markup. Looking up `συντρόφους` (the accusative plural) resolves to the lemma `σύντροφος`. Emitted for every part of speech, including verbs.
-* **Visible paradigm table** — for non-verb entries, a small table of the form `{tag-abbrev}: {article} {form}` is appended to the definition. Verb entries skip the table (Greek, Romance and Slavic verbs have 50–200+ forms, which would dwarf the definition). A `forms.size() > 30` safety net also skips the table for pathological non-verb cases.
+* **Visible paradigm table** — for non-verb entries, a small table of the form `{tag-abbrev}: {article} {form}` is appended to the definition. Verb entries skip the table (Greek, Romance and Slavic verbs have 50–200+ forms, which would dwarf the definition). A `forms.size() > 30` safety net also skips the table for pathological non-verb cases. Leaving the table out of the entry layout does not touch the lookup index.
 
 Gender-equivalent cross-references (e.g. `συντρόφισσα` listed as a feminine equivalent of `σύντροφος`, or `ingénieure` listed under `ingénieur`) are filtered out of the **lookup index** by a language-agnostic post-pass: any form whose normalised text already exists as a standalone headword in the same dump is dropped from the iform list, so long-press on `συντρόφισσα` resolves to its own entry instead of being shadowed by the lemma. The **visible "Forms:" table** in each entry's HTML body is untouched — readers still see the full paradigm (e.g. `ingénieure`, `ingénieurs`) under the lemma.
 

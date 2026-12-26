@@ -29,7 +29,8 @@ final class Headline {
 
     private Headline() {}
 
-    static void appendTo(StringBuilder sb, String edition, WiktionaryEntry entry) {
+    /** The part of speech, gender and number in italics, or an empty string when none is known. */
+    static String grammar(String edition, WiktionaryEntry entry) {
         List<String> grammar = new ArrayList<>();
         String pos = PartOfSpeech.label(edition, entry.pos(), entry.posTitle());
         if (!pos.isEmpty()) {
@@ -39,19 +40,12 @@ final class Headline {
         if (!abbreviations.isEmpty()) {
             grammar.add(abbreviations);
         }
-        String pronunciation = pronunciationOf(entry.sounds());
-        if (grammar.isEmpty() && pronunciation.isEmpty()) {
-            return;
-        }
+        return grammar.isEmpty() ? "" : "<i>" + HtmlText.escape(String.join(", ", grammar)) + "</i>";
+    }
 
-        sb.append("<div>");
-        if (!grammar.isEmpty()) {
-            sb.append("<i>").append(HtmlText.escape(String.join(", ", grammar))).append("</i>");
-        }
-        if (!grammar.isEmpty() && !pronunciation.isEmpty()) {
-            sb.append(' ');
-        }
-        sb.append(HtmlText.escape(pronunciation)).append("</div>");
+    /** The first IPA of the entry, or an empty string when it has none. */
+    static String pronunciation(WiktionaryEntry entry) {
+        return HtmlText.escape(pronunciationOf(entry.sounds()));
     }
 
     private static Set<String> grammarOf(WiktionaryEntry entry) {

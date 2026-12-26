@@ -66,6 +66,11 @@
     -fx-pref-width: 340px;
 }
 
+.entry-layout-field {
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+}
+
 /* Windows: the form and its label column both align left. */
 .windows .form {
     -fx-alignment: top-left;
@@ -271,4 +276,76 @@
 
 .about-secondary {
     -fx-opacity: 0.7;
+}
+
+.entry-layout {
+    -fx-padding: 12px;
+    -fx-spacing: 16px;
+}
+
+.entry-layout-column {
+    -fx-spacing: 8px;
+    -fx-pref-width: 330px;
+    -fx-pref-height: 400px;
+}
+
+.entry-layout-buttons {
+    -fx-spacing: 6px;
+}
+
+.entry-parts {
+    -fx-fixed-cell-size: 32px;
+}
+
+.entry-parts .list-cell {
+    -fx-padding: 0 10px 0 10px;
+}
+
+.entry-part {
+    -fx-spacing: 8px;
+}
+
+.grip {
+    -fx-shape: "M0 0 H12 V1.5 H0 Z M0 4 H12 V5.5 H0 Z M0 8 H12 V9.5 H0 Z";
+    -fx-background-color: -fx-text-base-color;
+    -fx-opacity: 0.4;
+    -fx-min-width: 12px;
+    -fx-max-width: 12px;
+    -fx-min-height: 9.5px;
+    -fx-max-height: 9.5px;
+    -fx-cursor: open-hand;
+}
+
+/* The preview stands for a Kindle page: black on white, in a serif face, whatever the app's theme. */
+.entry-page,
+.entry-page > .viewport,
+.entry-preview {
+    -fx-background-color: white;
+}
+
+.entry-page {
+    -fx-border-color: -fx-box-border;
+}
+
+.entry-preview {
+    -fx-padding: 14px;
+}
+
+.entry-list-item {
+    -fx-padding: 0 0 0 10px;
+    -fx-spacing: 6px;
+}
+
+.entry-text {
+    -fx-font-family: "Serif";
+    -fx-font-size: 14px;
+    -fx-fill: black;
+}
+
+.entry-text.italic {
+    -fx-font-style: italic;
+}
+
+.entry-text.bold {
+    -fx-font-weight: bold;
 }

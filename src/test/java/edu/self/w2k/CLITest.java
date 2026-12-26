@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 import edu.self.w2k.config.AppTheme;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.download.DumpDownloader;
 import edu.self.w2k.pipeline.DictionaryPipeline;
@@ -19,6 +20,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import picocli.CommandLine;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -101,7 +103,7 @@ class CLITest {
                                                   Path.of("/prefs/dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
-                                                  AppTheme.JAVAFX, false);
+                                                  AppTheme.JAVAFX, false, EntryLayout.FULL);
         CommandLine.ParseResult parsed = new CommandLine(new CLI()).parseArgs("download", "fr");
         CLI.Download unit = (CLI.Download) parsed.subcommand().commandSpec().userObject();
 
@@ -119,7 +121,7 @@ class CLITest {
                                                   Path.of("/prefs/dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
-                                                  AppTheme.JAVAFX, false);
+                                                  AppTheme.JAVAFX, false, EntryLayout.FULL);
         CommandLine.ParseResult parsed =
                 new CommandLine(new CLI()).parseArgs("download", "fr", "--dumps-dir", "/override/dumps");
         CLI.Download unit = (CLI.Download) parsed.subcommand().commandSpec().userObject();
@@ -138,7 +140,7 @@ class CLITest {
                                                   Path.of("/prefs/dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
-                                                  AppTheme.JAVAFX, false);
+                                                  AppTheme.JAVAFX, false, EntryLayout.FULL);
         CommandLine.ParseResult parsed = new CommandLine(new CLI()).parseArgs("generate", "el", "en");
         CLI.Generate unit = (CLI.Generate) parsed.subcommand().commandSpec().userObject();
 
@@ -154,7 +156,7 @@ class CLITest {
                                                   Path.of("/prefs/dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
-                                                  AppTheme.JAVAFX, false);
+                                                  AppTheme.JAVAFX, false, EntryLayout.FULL);
         CommandLine.ParseResult parsed = new CommandLine(new CLI())
                 .parseArgs("generate", "el", "en",
                            "--dumps-dir", "/override/dumps",
@@ -164,6 +166,47 @@ class CLITest {
         // When / Then
         assertThat(unit.dumpsDir(preferences)).isEqualTo(Path.of("/override/dumps"));
         assertThat(unit.dictionariesDir(preferences)).isEqualTo(Path.of("/override/dictionaries"));
+    }
+
+    @Test
+    void should_take_the_entry_layout_from_the_preferences_when_layout_is_not_given() {
+        // Given
+        Preferences preferences = Preferences.defaults()
+                .withEntryLayout(EntryLayout.parse("etymology,-,definitions"));
+        CommandLine.ParseResult parsed = new CommandLine(new CLI()).parseArgs("generate", "el", "en");
+        CLI.Generate unit = (CLI.Generate) parsed.subcommand().commandSpec().userObject();
+
+        // When
+        EntryLayout result = unit.entryLayout(preferences);
+
+        // Then
+        assertThat(result).isEqualTo(EntryLayout.parse("etymology,-,definitions"));
+    }
+
+    @Test
+    void should_override_the_preferences_when_layout_is_given() {
+        // Given
+        CommandLine.ParseResult parsed =
+                new CommandLine(new CLI()).parseArgs("generate", "el", "en", "--layout", "definitions,-,forms");
+        CLI.Generate unit = (CLI.Generate) parsed.subcommand().commandSpec().userObject();
+
+        // When
+        EntryLayout result = unit.entryLayout(Preferences.defaults());
+
+        // Then
+        assertThat(result).isEqualTo(EntryLayout.parse("definitions,-,forms"));
+    }
+
+    @Test
+    void should_name_the_accepted_parts_when_layout_has_an_unknown_one() {
+        // Given
+        CommandLine unit = new CommandLine(new CLI());
+
+        // When / Then
+        assertThatThrownBy(() -> unit.parseArgs("generate", "el", "en", "--layout", "definitions,etimology"))
+                .isInstanceOf(CommandLine.ParameterException.class)
+                .hasMessageContaining("--layout")
+                .hasMessageContaining("'etimology' is not one of part-of-speech, pronunciation");
     }
 
     @Test

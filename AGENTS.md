@@ -43,7 +43,7 @@ java -jar target/wiktionary-to-kindle-<version>.jar download [DUMP_LANG]        
 java -jar target/wiktionary-to-kindle-<version>.jar generate <DUMP_LANG> <WORD_LANG>  # alias gen
 ```
 
-`DUMP_LANG` is the Wiktionary edition to read, `WORD_LANG` the `lang_code` to keep. `download` skips an edition that already has a dump and exits 1 when the transfer fails. `generate` takes the latest dump for the edition and exits 1 when none matches. It accepts `--kindling-version` and `--kindling-cli`; both commands accept `--dumps-dir`, and `generate` also `--dictionaries-dir`.
+`DUMP_LANG` is the Wiktionary edition to read, `WORD_LANG` the `lang_code` to keep. `download` skips an edition that already has a dump and exits 1 when the transfer fails. `generate` takes the latest dump for the edition and exits 1 when none matches. It accepts `--kindling-version`, `--kindling-cli` and `--layout` (what entries show, and in which order); both commands accept `--dumps-dir`, and `generate` also `--dictionaries-dir`.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ All under `edu.self.w2k`:
 - `gui` — the JavaFX front-end. `Launcher` is a plain `main` and must stay one: if it extends `Application`, a classpath launch fails with "JavaFX runtime components are missing"
 - `pipeline` — `DictionaryPipeline`, the download-then-generate flow, JavaFX-free and injectable
 - `progress` — `ProgressListener` (`Stage`, `TOTAL_UNKNOWN`, `NOOP`), `CountingInputStream`
-- `config` — `AppInfo`, `AppPaths`, `Preferences`, `AppTheme`, `AppVersion`, `LanguageCatalog` (the bundled fallback language lists)
+- `config` — `AppInfo`, `AppPaths`, `Preferences`, `AppTheme`, `EntryLayout` and `EntryPart` (what an entry shows, and in which order), `AppVersion`, `LanguageCatalog` (the bundled fallback language lists)
 - `kaikki` — `KaikkiCatalog` fetches and caches kaikki's edition and per-edition language lists; `LanguageCodeResolver` maps kaikki language names to `lang_code`. JavaFX-free, and the CLI never touches it
 - `dump` — `DumpCatalog`, `DumpFile`: list and delete dumps
 - `command` — `DownloadCommand`, `GenerateCommand`: the service orchestrators, independent of picocli and JavaFX, each with an `execute()` returning the produced path beside `Command.run()`
@@ -102,7 +102,11 @@ A relative value in any of these variables, `HOME` included, is ignored with a w
 <div><i>Forms:</i></div><ul><li>{tags}: {article} {form}</li>…</ul>
 ```
 
-The four sections are separated by `<div>&#160;</div>`: a Kindle popup ignores CSS margins and stacks one `<div>` flush against the next, so a blank line has to be a line.
+The sections are separated by `<div>&#160;</div>`: a Kindle popup ignores CSS margins and stacks one `<div>` flush against the next, so a blank line has to be a line.
+
+That is `EntryLayout.FULL`. An `EntryLayout` lists the parts to render from top to bottom, `BLANK_LINE` included, and says whether definitions carry their examples; definitions are the one part it cannot do without. `EntryBody` assembles them: neighbouring inline parts (part of speech, IPA) share a `<div>`, and a blank line is written only between two parts that have content, so an entry without an etymology leaves no gap. The layout only affects the HTML: `RenderedEntry.inflectionForms()` is collected either way, so an entry without its forms table is still found from an inflected form.
+
+The layout is stored as `entryLayout` in the preferences, in the text form `EntryLayout.parse` and `format` share with the CLI, and `CLI.Generate.entryLayout(Preferences)` lets `--layout` override it. `full` is written rather than spelled out, so that a part added in a later version reaches everyone who never customised theirs. An invalid list is never repaired: the CLI exits with a usage error, the preferences fall back to `full` with a warning.
 
 An entry with a single top-level sense gets a `<div>` in place of the one-item `<ol>`. An entry with no renderable gloss returns `Optional.empty()` and is skipped. Every piece of dump text goes through `HtmlText.escape`, which XML-escapes it and turns line breaks into `"; "`. The block is read in the edition's language, so captions are signs (`[…]`, `≈`, `≠`) rather than English words.
 

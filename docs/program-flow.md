@@ -70,7 +70,8 @@ sequenceDiagram
     JsonlDictionaryParser-->>GenerateCommand: Stream<WiktionaryEntry>
 
     loop for each WiktionaryEntry
-        GenerateCommand->>HtmlDefinitionRenderer: render(senses)
+        GenerateCommand->>HtmlDefinitionRenderer: render(entry)
+        Note over HtmlDefinitionRenderer: parts and blank lines in the order of the EntryLayout
         HtmlDefinitionRenderer-->>GenerateCommand: Optional<RenderedEntry>
         Note over GenerateCommand: skip empty; normalise key,<br/>group into TreeMap
     end

@@ -23,7 +23,8 @@ class PreferencesTest {
                                                Optional.of(Path.of("/usr/local/bin/kindling-cli")),
                                                Optional.of("v0.28.0"),
                                                AppTheme.CUPERTINO,
-                                               true);
+                                               true,
+                                               EntryLayout.parse("forms,-,definitions+examples"));
         Path file = tmp.resolve("preferences.properties");
 
         // When
@@ -41,7 +42,7 @@ class PreferencesTest {
                                                Path.of("/data/dictionaries"),
                                                Optional.empty(),
                                                Optional.empty(),
-                                               AppTheme.JAVAFX, false);
+                                               AppTheme.JAVAFX, false, EntryLayout.FULL);
         Path file = tmp.resolve("preferences.properties");
 
         // When
@@ -71,6 +72,19 @@ class PreferencesTest {
 
         // Then
         assertThat(loaded.deleteIntermediateFiles()).isTrue();
+    }
+
+    @Test
+    void should_fall_back_to_the_full_layout_when_the_file_names_an_unknown_part() throws Exception {
+        // Given
+        Path file = tmp.resolve("preferences.properties");
+        Files.writeString(file, "entryLayout=definitions,etimology\n", StandardCharsets.UTF_8);
+
+        // When
+        Preferences loaded = Preferences.load(file);
+
+        // Then
+        assertThat(loaded.entryLayout()).isEqualTo(EntryLayout.FULL);
     }
 
     @Test
@@ -192,7 +206,7 @@ class PreferencesTest {
                                            Path.of("dictionaries"),
                                            Optional.empty(),
                                            Optional.empty(),
-                                           AppTheme.JAVAFX, false);
+                                           AppTheme.JAVAFX, false, EntryLayout.FULL);
 
         // Then
         assertThat(unit.dumpsDir()).isAbsolute();

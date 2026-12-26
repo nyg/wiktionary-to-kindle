@@ -21,7 +21,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString("<div>A round fruit.</div>");
@@ -36,7 +36,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString("<ol><li>A round fruit.</li><li>The tree bearing it.</li></ol>");
@@ -53,7 +53,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString("<ol><li>A reference work."
@@ -71,7 +71,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString(
@@ -88,7 +88,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString("<div>(soccer) A free transfer.</div>");
@@ -102,7 +102,7 @@ class SenseOutlineTest {
         StringBuilder html = new StringBuilder();
 
         // When
-        unit.appendTo(html);
+        unit.appendTo(html, true);
 
         // Then
         assertThat(html).hasToString("<div>A &amp; B; C</div>");

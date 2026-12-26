@@ -12,6 +12,7 @@ What the `edu.self.w2k.gui` package relies on that the code alone does not say. 
 - `ComboBoxFilter`, `LanguageConverter`, `WordLanguageConverter` — the language pickers
 - `DesktopPlatform`, `AppMenus`, `SystemTheme` — per-desktop conventions and theming
 - `UiLogAppender`, `LogClipboard`, `LogFile` — the log console and the log file
+- `EntryLayoutDialog`, `EntryLayoutEditor`, `EntryPreview` — the entry layout
 - `PreferencesDialog`, `AboutDialog`, `ProgressSnapshot`, `ByteSizes`
 
 ## Dumps table
@@ -28,6 +29,14 @@ Cell values are wired with explicit accessor lambdas. `PropertyValueFactory` int
 - **The word language picker is disabled until an edition is chosen.** Its languages are that edition's own, so before one is picked it could only offer the bundled fallback. `MainViewModel.wordLanguageSelectable` is the binding; `MainController.onEditionChanged` also clears the word language when the edition goes away, since the user cannot clear a disabled picker.
 - **Both lists come from kaikki at runtime** through `KaikkiCatalog`, refreshed on a virtual thread and cached for 7 days under `AppPaths.cacheDir()/catalog`. `kaikki-editions.properties` and `LanguageCatalog.wordLanguages()` are the offline fallback. Every failure degrades silently at `debug`: the worst case equals the bundled lists, never a dialog or an empty drop-down.
 - **The word language list is scoped to the selected edition**, because most of the ~184 ISO 639-1 codes produce an empty dictionary against any one edition, after a multi-gigabyte download.
+
+## Entry layout
+
+The "Entry layout" row sits on the Build page rather than in Settings, because it shapes the dictionary about to be built. It is a preference all the same: `MainController.useEntryLayout` saves it as soon as the dialog closes, so the CLI sees it. `PreferencesDialog` does not show it and has to hand it back unchanged. A test that saves preferences passes its own file to the package-private `MainController` constructor, or it would overwrite the developer's.
+
+- **`EntryLayoutEditor`** holds the rows and the resulting `EntryLayout`, on `javafx.base` only. Its rows include the parts left out, so a part switched off and on again returns to its place.
+- **Rows are dragged with plain mouse events**, not JavaFX drag and drop, so they reorder live under the pointer. JavaFX delivers a whole drag to the node it started on, so `EntryLayoutDialog.rowUnder` reads the row from the event's pick result. The part's name is a `Label` beside a bare check box because a check box consumes the press, and a row could not be dragged by its name.
+- **`EntryPreview`** runs the real `HtmlDefinitionRenderer` on a sample entry and lays its HTML out as text, so it cannot drift from what the dictionary holds. It knows only the tags the renderer emits (`div`, `ol`, `ul`, `li`, `i`, `b`, `br`): a new one has to be added there too. It is black on white in every theme, as on the device.
 
 ## Themes
 

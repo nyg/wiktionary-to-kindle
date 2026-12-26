@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.LanguageCatalog.Language;
+import edu.self.w2k.config.Preferences;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +41,20 @@ class MainViewModelTest {
 
         // Then
         assertThat(unit.startableProperty().get()).isTrue();
+    }
+
+    @Test
+    void should_sum_up_the_entry_layout_in_its_own_order_when_it_is_not_the_full_one() {
+        // Then
+        assertThat(unit.entryLayoutSummaryProperty().get()).isEqualTo("Everything");
+
+        // When
+        unit.preferencesProperty().set(Preferences.defaults()
+                .withEntryLayout(EntryLayout.parse("etymology,-,definitions+examples,-,synonyms")));
+
+        // Then
+        assertThat(unit.entryLayoutSummaryProperty().get())
+                .isEqualTo("Etymology, definitions with examples, synonyms and antonyms");
     }
 
     @Test

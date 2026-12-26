@@ -106,7 +106,7 @@ public class DictionaryPipeline {
 
         return new GenerateCommand(
                 new JsonlDictionaryParser(progress),
-                new HtmlDefinitionRenderer(editionLang),
+                new HtmlDefinitionRenderer(editionLang, prefs.entryLayout()),
                 writer,
                 dumpFile,
                 prefs.dictionariesDir(),

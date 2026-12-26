@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import edu.self.w2k.config.AppTheme;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.download.DownloadResult;
 import edu.self.w2k.progress.ProgressListener;
@@ -22,7 +23,7 @@ class DictionaryPipelineTest {
                                                              Path.of("/data/dictionaries"),
                                                              Optional.empty(),
                                                              Optional.empty(),
-                                                             AppTheme.JAVAFX, false);
+                                                             AppTheme.JAVAFX, false, EntryLayout.FULL);
 
     private static final Path DUMP = Path.of("/data/dumps/raw-wiktextract-data-el-2026-07-24.jsonl.gz");
     private static final Path MOBI = Path.of("/data/dictionaries/w2k-dictionary-en-el.mobi");
