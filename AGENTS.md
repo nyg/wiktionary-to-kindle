@@ -11,11 +11,14 @@ Two front-ends share one service layer:
 
 The service layer is UI-free: anything that needs JavaFX belongs in `gui`.
 
+A native macOS front-end is being built in SwiftUI under `macos/`, to replace the JavaFX app there. It drives the same service layer through a bundled Java helper, and is not released yet.
+
 Data source: [kaikki.org](https://kaikki.org) JSONL dumps, produced weekly by [wiktextract](https://github.com/tatuylonen/wiktextract) with all Lua templates expanded. One dump per Wiktionary language edition.
 
 ## Read first
 
 - **`gui` package, FXML or CSS** → [`docs/gui.md`](docs/gui.md): language pickers, themes, per-desktop window conventions, the log console.
+- **`macos/`, the `helper` package, `scripts/package-macos.sh`** → [`docs/macos.md`](docs/macos.md): the protocol between the two processes, Swift and bundling gotchas.
 - **`scripts/package.sh`, the shade config, any workflow, a release asset** → [`docs/packaging.md`](docs/packaging.md): jlink and jpackage gotchas, what CI covers, how a release is cut.
 - **Form-of folding** → [`docs/form-of-folding.md`](docs/form-of-folding.md).
 - **Order of a run** → [`docs/program-flow.md`](docs/program-flow.md).
@@ -28,6 +31,7 @@ Requires Java 25 and Apache Maven.
 mvn package          # compiles, runs tests, produces the fat JAR
 mvn javafx:run       # runs the desktop app
 scripts/package.sh   # jlink + jpackage bundle for the host platform → target/dist
+scripts/package-macos.sh   # native macOS app, needs Xcode → target/macos
 ```
 
 `MainFxmlLoadTest` needs a graphics toolkit and self-skips without one; CI runs the suite under `xvfb-run`.
@@ -53,6 +57,7 @@ All under `edu.self.w2k`:
 
 - root — `CLI`: the picocli root command, with inner `Download` and `Generate` classes that wire collaborators and delegate to the service layer
 - `gui` — the JavaFX front-end. `Launcher` is a plain `main` and must stay one: if it extends `Application`, a classpath launch fails with "JavaFX runtime components are missing"
+- `helper` — the JSON-lines process behind the native macOS app. `HelperMain` is its entry point, `HelperServer` answers a `Request` with one or more `Event`s, `BuildJob` is one cancellable run
 - `pipeline` — `DictionaryPipeline`, the download-then-generate flow, JavaFX-free and injectable
 - `progress` — `ProgressListener` (`Stage`, `TOTAL_UNKNOWN`, `NOOP`), `CountingInputStream`
 - `config` — `AppInfo`, `AppPaths`, `Preferences`, `AppTheme`, `EntryLayout` and `EntryPart` (what an entry shows, and in which order), `AppVersion`, `LanguageCatalog` (the bundled fallback language lists)
