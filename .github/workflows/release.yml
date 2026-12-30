@@ -122,8 +122,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15          # arm64 (Apple Silicon)
-            artifact: macos
+          - os: macos-26          # arm64 (Apple Silicon)
+            artifact: macos-arm64
+          - os: macos-26-intel    # x64
+            artifact: macos-x64
           - os: windows-latest    # x64
             artifact: windows
           - os: ubuntu-latest     # deb, rpm, and the cross-platform CLI JAR
@@ -146,19 +148,18 @@ jobs:
         shell: bash
         run: mvn -B -q --no-transfer-progress -DskipTests package
 
-      # jpackage names the DMG after the display name; the release asset uses the kebab-case name
-      # instead, and says which OS, CPU and version it is for, so a download is unambiguous once it
-      # sits in a Downloads folder. The runner is macos-15, i.e. Apple Silicon only.
+      # The script names the DMG after the processor of the runner, so the name of each leg is spelled
+      # out here: a runner label that moved to the other processor fails instead of shipping twice.
       - name: Package macOS DMG
-        if: matrix.artifact == 'macos'
+        if: startsWith(matrix.artifact, 'macos')
         shell: bash
         env:
           VERSION: ${{ needs.prepare.outputs.release_version }}
         run: |
           set -euo pipefail
-          scripts/package.sh dmg
+          scripts/package-macos.sh
           mkdir -p artifacts
-          mv "target/dist/"*.dmg "artifacts/wiktionary-to-kindle-${VERSION}-macos-arm64.dmg"
+          mv "target/macos/wiktionary-to-kindle-${VERSION}-${{ matrix.artifact }}.dmg" artifacts/
 
       # The runner image ships WiX 3.14 but does not put it on PATH, and jpackage needs candle.exe
       # there to build the exe installer. Matched by glob so a WiX version bump in the image does
@@ -266,7 +267,7 @@ jobs:
 
           The desktop app bundles its own Java runtime — nothing else to install.
 
-          **macOS** (Apple Silicon):
+          **macOS** (15 or later, Apple Silicon and Intel):
 
           ```sh
           brew install --cask nyg/tap/wiktionary-to-kindle
@@ -295,7 +296,7 @@ jobs:
 
           ### Manual install on macOS
 
-          The app is ad-hoc signed but **not notarized**, so macOS quarantines it after download and blocks the first launch (*"is damaged"* or *"Apple could not verify…"* — both mean the same thing; the app is not corrupted). Homebrew handles this for you. For the DMG, after copying the app to Applications, clear the quarantine flag once:
+          Download `wiktionary-to-kindle-VERSION-macos-arm64.dmg` for Apple Silicon or `wiktionary-to-kindle-VERSION-macos-x64.dmg` for Intel. The app is ad-hoc signed but **not notarized**, so macOS quarantines it after download and blocks the first launch (*"is damaged"* or *"Apple could not verify…"* — both mean the same thing; the app is not corrupted). Homebrew handles this for you. For the DMG, after copying the app to Applications, clear the quarantine flag once:
 
           ```sh
           xattr -dr com.apple.quarantine "/Applications/Wiktionary to Kindle.app"
@@ -317,6 +318,7 @@ jobs:
           set -uo pipefail
           assets=(
             "artifacts/wiktionary-to-kindle-${VERSION}-macos-arm64.dmg"
+            "artifacts/wiktionary-to-kindle-${VERSION}-macos-x64.dmg"
             "artifacts/wiktionary-to-kindle-${VERSION}-windows-x64.exe"
             "artifacts/wiktionary-to-kindle-${VERSION}-windows-x64-scoop.zip"
             "artifacts/wiktionary-to-kindle-${VERSION}-linux-x64.deb"
@@ -354,9 +356,13 @@ jobs:
         run: |
           set -euo pipefail
           dmg_sha=$(sha256sum "artifacts/wiktionary-to-kindle-${VERSION}-macos-arm64.dmg" | awk '{print $1}')
+          dmg_x64_sha=$(sha256sum "artifacts/wiktionary-to-kindle-${VERSION}-macos-x64.dmg" | awk '{print $1}')
           zip_sha=$(sha256sum "artifacts/wiktionary-to-kindle-${VERSION}-windows-x64-scoop.zip" | awk '{print $1}')
-          echo "dmg_sha256=$dmg_sha" >> "$GITHUB_OUTPUT"
-          echo "zip_sha256=$zip_sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "dmg_sha256=$dmg_sha"
+            echo "dmg_x64_sha256=$dmg_x64_sha"
+            echo "zip_sha256=$zip_sha"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Trigger homebrew tap cask update
         uses: peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697 # v4.0.1
@@ -367,7 +373,8 @@ jobs:
           client-payload: >-
             {
               "version": "${{ needs.prepare.outputs.release_version }}",
-              "dmg_sha256": "${{ steps.sha.outputs.dmg_sha256 }}"
+              "dmg_sha256": "${{ steps.sha.outputs.dmg_sha256 }}",
+              "dmg_x64_sha256": "${{ steps.sha.outputs.dmg_x64_sha256 }}"
             }
 
       - name: Update Scoop bucket manifest

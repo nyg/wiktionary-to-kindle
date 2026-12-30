@@ -9,7 +9,7 @@
     <key>CFBundleIconFile</key>
     <string>icon</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.nyg.wiktionary-to-kindle.prototype</string>
+    <string>io.github.nyg.wiktionary-to-kindle</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
