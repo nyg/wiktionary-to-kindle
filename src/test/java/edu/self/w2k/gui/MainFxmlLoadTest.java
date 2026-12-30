@@ -836,7 +836,7 @@ class MainFxmlLoadTest {
                     .allSatisfy(row -> assertThat(row[0])
                             .as("log lines are read as a dense stream, not as list items")
                             .isGreaterThanOrEqualTo(row[1])
-                            .isLessThanOrEqualTo(20));
+                            .isLessThanOrEqualTo(row[2] + 4));
         }
         finally {
             onFxThread(() -> {
@@ -860,19 +860,21 @@ class MainFxmlLoadTest {
                                  .findFirst()
                                  .orElseThrow(() -> new AssertionError("the drop-down has no rows"));
 
-        Text text = new Text(cell.getText());
-        text.setFont(cell.getFont());
-        return text.getLayoutBounds().getHeight()
-               + cell.getInsets().getTop()
-               + cell.getInsets().getBottom();
+        return textHeight(cell) + cell.getInsets().getTop() + cell.getInsets().getBottom();
     }
 
-    /** Collects {@code {height, preferred height}} for every filled cell below {@code parent}. */
+    private static double textHeight(ListCell<?> cell) {
+        Text text = new Text(cell.getText());
+        text.setFont(cell.getFont());
+        return text.getLayoutBounds().getHeight();
+    }
+
+    /** Collects {@code {height, preferred height, text height}} for every filled cell below {@code parent}. */
     private static void collectRows(Parent parent, List<double[]> rows) {
         parent.lookupAll(".list-cell").stream()
               .filter(node -> node instanceof ListCell<?> cell && !cell.isEmpty())
               .map(ListCell.class::cast)
-              .forEach(cell -> rows.add(new double[] {cell.getHeight(), cell.prefHeight(-1)}));
+              .forEach(cell -> rows.add(new double[] {cell.getHeight(), cell.prefHeight(-1), textHeight(cell)}));
     }
 
     @Test
