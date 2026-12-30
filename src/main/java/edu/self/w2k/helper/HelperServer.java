@@ -114,13 +114,13 @@ class HelperServer {
 
     /** Deletes only what the dumps folder lists as a dump, whatever the request names. */
     private Event deleteDumps(long id, List<String> paths) throws IOException {
-        DumpCatalog catalog = dumpCatalog();
-        for (DumpFile dump : catalog.list()) {
+        DumpCatalog dumps = dumpCatalog();
+        for (DumpFile dump : dumps.list()) {
             if (paths.contains(dump.path().toString())) {
-                catalog.delete(dump);
+                dumps.delete(dump);
             }
         }
-        return Event.Dumps.of(id, catalog);
+        return Event.Dumps.of(id, dumps);
     }
 
     private List<Event.LanguageItem> editions() {
