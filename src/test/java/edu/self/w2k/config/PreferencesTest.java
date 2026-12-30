@@ -142,7 +142,7 @@ class PreferencesTest {
     }
 
     @Test
-    void should_keep_the_platform_default_theme_when_the_file_names_an_unknown_one() throws Exception {
+    void should_fall_back_to_primer_when_the_file_names_an_unknown_theme() throws Exception {
         // Given
         Path file = tmp.resolve("preferences.properties");
         Files.writeString(file, "theme=solarized\n", StandardCharsets.UTF_8);
@@ -151,7 +151,7 @@ class PreferencesTest {
         Preferences loaded = Preferences.load(file);
 
         // Then
-        assertThat(loaded.theme()).isEqualTo(AppTheme.defaultForThisPlatform());
+        assertThat(loaded.theme()).isEqualTo(AppTheme.PRIMER);
     }
 
     @Test

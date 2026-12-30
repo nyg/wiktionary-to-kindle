@@ -32,8 +32,7 @@ import javafx.stage.FileChooser;
  * add wiring to get wrong without making the form any clearer.
  * <p>
  * Max heap is shown read-only. It cannot be a setting — the heap is fixed when the JVM starts, so a
- * value changed here could not take effect, and rewriting jpackage's {@code .cfg} to persist one
- * would invalidate the macOS ad-hoc signature. The bundle ships {@code -XX:MaxRAMPercentage=75}
+ * value changed here could not take effect. The bundle ships {@code -XX:MaxRAMPercentage=75}
  * instead, which scales with the machine.
  */
 public class PreferencesDialog extends Dialog<Preferences> {

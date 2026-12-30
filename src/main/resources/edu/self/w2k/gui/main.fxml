@@ -36,9 +36,6 @@
             <MenuBar fx:id="menuBar"/>
 
             <HeaderBar fx:id="headerBar" styleClass="header-bar">
-                <left>
-                    <Label fx:id="windowTitle" styleClass="window-title" HeaderBar.dragType="DRAGGABLE_SUBTREE"/>
-                </left>
                 <center>
                     <HBox fx:id="pageSwitcher" styleClass="segmented" HeaderBar.dragType="DRAGGABLE">
                         <ToggleButton fx:id="buildPageButton" text="Build" toggleGroup="$pageGroup"

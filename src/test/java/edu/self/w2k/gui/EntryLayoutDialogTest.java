@@ -175,7 +175,7 @@ class EntryLayoutDialogTest {
     }
 
     private static EntryLayoutDialog shown(String layout) {
-        EntryLayoutDialog dialog = new EntryLayoutDialog(EntryLayout.parse(layout), DesktopPlatform.MACOS);
+        EntryLayoutDialog dialog = new EntryLayoutDialog(EntryLayout.parse(layout), DesktopPlatform.GNOME);
         dialog.show();
         dialog.getDialogPane().applyCss();
         dialog.getDialogPane().layout();

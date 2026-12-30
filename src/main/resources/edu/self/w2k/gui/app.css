@@ -5,7 +5,7 @@
     -fx-font-size: 13px;
 }
 
-/* Each desktop's body text: WinUI's 14px, GNOME's 11pt and KDE's 10pt; macOS keeps 13px. */
+/* Each desktop's body text: WinUI's 14px, GNOME's 11pt and KDE's 10pt. */
 .windows {
     -fx-font-size: 14px;
 }
@@ -18,15 +18,10 @@
     -fx-font-size: 10pt;
 }
 
-/* The header is the window's title bar on macOS and a toolbar row elsewhere. */
+/* The header is the window's title bar on GNOME and a toolbar row elsewhere. */
 .header-bar {
     -fx-padding: 6px 12px 6px 12px;
     -fx-border-color: transparent transparent -fx-box-border transparent;
-}
-
-.window-title {
-    -fx-padding: 0 0 0 8px;
-    -fx-font-weight: bold;
 }
 
 .segmented {
@@ -43,7 +38,7 @@
     -fx-spacing: 14px;
 }
 
-/* macOS and KDE: a centred form, its labels right-aligned against their controls. */
+/* KDE: a centred form, its labels right-aligned against their controls. */
 .form {
     -fx-alignment: top-center;
     -fx-fill-width: false;
@@ -201,15 +196,6 @@
 
 .disclosure:selected .disclosure-arrow {
     -fx-rotate: 90;
-}
-
-/* AppKit's disclosure button is a chevron before the label, turning to point down. */
-.macos .disclosure-arrow {
-    -fx-shape: "M0 0.9 L0.9 0 L4.5 3.6 L0.9 7.2 L0 6.3 L2.7 3.6 Z";
-    -fx-min-width: 4.5px;
-    -fx-max-width: 4.5px;
-    -fx-min-height: 7.2px;
-    -fx-max-height: 7.2px;
 }
 
 /* WinUI's expander and GNOME's expander row put a chevron after the label, pointing down. */

@@ -33,7 +33,7 @@ public class App extends Application {
         LogFile.logStartup();
     }
 
-    static MainController showMainWindow(Stage stage, UiLogAppender appender) throws IOException {
+    private static void showMainWindow(Stage stage, UiLogAppender appender) throws IOException {
         FXMLLoader loader = new FXMLLoader(App.class.getResource(MAIN_FXML));
         loader.setControllerFactory(_ -> new MainController(appender));
         Scene scene = new Scene(loader.load());
@@ -48,7 +48,6 @@ public class App extends Application {
         loadIcon().ifPresent(stage.getIcons()::add);
         stage.show();
         stage.setMinHeight(stage.getHeight());
-        return controller;
     }
 
     @Override

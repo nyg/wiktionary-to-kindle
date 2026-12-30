@@ -19,8 +19,7 @@ import lombok.extern.slf4j.Slf4j;
  * straightforward to point at a temp directory in a test.
  * <p>
  * Notably absent is a max-heap setting. The heap is fixed when the JVM starts, so changing it from
- * inside the running app could not take effect, and rewriting jpackage's {@code .cfg} would
- * invalidate the macOS ad-hoc signature. The bundle instead ships
+ * inside the running app could not take effect. The bundles instead ship
  * {@code -XX:MaxRAMPercentage=75}, which scales with the machine.
  *
  * Every path is made absolute on construction, wherever it came from — the properties file, the
@@ -80,7 +79,7 @@ public record Preferences(Path dumpsDir,
                                dataDir.resolve("dictionaries"),
                                Optional.empty(),
                                Optional.empty(),
-                               AppTheme.defaultForThisPlatform(),
+                               AppTheme.DEFAULT,
                                false,
                                EntryLayout.FULL);
     }
