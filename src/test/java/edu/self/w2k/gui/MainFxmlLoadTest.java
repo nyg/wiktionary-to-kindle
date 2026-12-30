@@ -402,9 +402,14 @@ class MainFxmlLoadTest {
         }
     }
 
+    /**
+     * Lays the flow out first: a row scrolled out to the pixel, as 24px rows are by a scroll of 120,
+     * stays the first visible cell until the next layout, and that may run between two readings.
+     */
     private static int firstVisibleIndex(VirtualFlow<?> flow) throws Exception {
         AtomicReference<Integer> index = new AtomicReference<>(-1);
         onFxThread(() -> {
+            flow.layout();
             IndexedCell<?> first = flow.getFirstVisibleCell();
             index.set(first == null ? -1 : first.getIndex());
         });
