@@ -1,7 +1,6 @@
 package edu.self.w2k.gui;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assumptions.abort;
 
 import java.io.IOException;
@@ -22,7 +21,6 @@ import edu.self.w2k.config.Preferences;
 import edu.self.w2k.dump.DumpFile;
 import edu.self.w2k.kaikki.KaikkiCatalog;
 import javafx.application.Application;
-import javafx.application.ColorScheme;
 import javafx.collections.FXCollections;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
@@ -62,7 +60,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
@@ -415,7 +412,6 @@ class MainFxmlLoadTest {
 
     @ParameterizedTest
     @CsvSource({
-            "MACOS, macos, 'Wiktionary edition:', 'Show in Finder|Cancel|Build Dictionary', false, false",
             "WINDOWS, windows, 'Wiktionary edition', 'Open file location|Build dictionary|Cancel', true, false",
             "GNOME, gnome, 'Wiktionary edition', 'Show in Files|Cancel|Build Dictionary', false, true",
             "KDE, kde, 'Wiktionary edition:', 'Open Containing Folder|Build Dictionary|Cancel', true, false",
@@ -451,20 +447,14 @@ class MainFxmlLoadTest {
         assertThat(primaryMenuButton.getItems().isEmpty()).isEqualTo(!primaryMenu);
     }
 
-    @ParameterizedTest
-    @CsvSource({
-            "MACOS, Shortcut+Comma",
-            "GNOME, Shortcut+Q",
-    })
-    void should_answer_the_shortcut_on_the_scene_when_the_desktop_menus_cannot(DesktopPlatform platform,
-                                                                               String shortcut)
-            throws Exception {
+    @Test
+    void should_answer_ctrl_q_on_the_scene_when_the_desktop_menus_have_no_quit() throws Exception {
         if (!toolkitReady) {
             abort("No JavaFX toolkit available");
         }
 
         AtomicReference<Parent> root = new AtomicReference<>();
-        MainController controller = loadOnFxThread(root, platform);
+        MainController controller = loadOnFxThread(root, DesktopPlatform.GNOME);
         AtomicReference<Scene> scene = new AtomicReference<>();
 
         onFxThread(() -> {
@@ -472,38 +462,18 @@ class MainFxmlLoadTest {
             controller.attachTo(new Stage());
         });
 
-        assertThat(scene.get().getAccelerators()).containsKey(KeyCombination.keyCombination(shortcut));
+        assertThat(scene.get().getAccelerators()).containsKey(KeyCombination.keyCombination("Shortcut+Q"));
     }
 
     @Test
-    void should_title_the_macos_header_with_the_app_name_alone_when_attached_to_a_stage() throws Exception {
+    void should_drag_the_window_from_anywhere_in_the_header_but_its_buttons_when_it_is_the_title_bar()
+            throws Exception {
         if (!toolkitReady) {
             abort("No JavaFX toolkit available");
         }
 
         AtomicReference<Parent> root = new AtomicReference<>();
-        MainController controller = loadOnFxThread(root, DesktopPlatform.MACOS);
-        Label windowTitle = readField(controller, "windowTitle", Label.class);
-
-        onFxThread(() -> {
-            new Scene(root.get());
-            controller.attachTo(new Stage());
-        });
-
-        assertThat(windowTitle.isVisible()).isTrue();
-        assertThat(windowTitle.getText()).isEqualTo("Wiktionary to Kindle");
-    }
-
-    @ParameterizedTest
-    @CsvSource({"MACOS", "GNOME"})
-    void should_drag_the_window_from_anywhere_in_the_header_but_its_buttons_when_it_is_the_title_bar(
-            DesktopPlatform platform) throws Exception {
-        if (!toolkitReady) {
-            abort("No JavaFX toolkit available");
-        }
-
-        AtomicReference<Parent> root = new AtomicReference<>();
-        MainController controller = loadOnFxThread(root, platform);
+        MainController controller = loadOnFxThread(root, DesktopPlatform.GNOME);
         HeaderBar headerBar = readField(controller, "headerBar", HeaderBar.class);
         Node switcher = readField(controller, "pageSwitcher", Node.class);
         Node buildPageButton = readField(controller, "buildPageButton", Node.class);
@@ -780,11 +750,13 @@ class MainFxmlLoadTest {
 
             assertThat(Application.getUserAgentStylesheet()).contains("cupertino");
             assertThat(scene.getStylesheets()).doesNotHaveDuplicates()
-                                              .anyMatch(sheet -> sheet.endsWith("app-cupertino.css"));
+                                              .anyMatch(sheet -> sheet.endsWith("app-atlantafx.css"));
 
             onFxThread(() -> choice.set(AppTheme.PRIMER));
 
-            assertThat(scene.getStylesheets()).containsExactly(SystemTheme.url(SystemTheme.STYLESHEET));
+            assertThat(Application.getUserAgentStylesheet()).contains("primer");
+            assertThat(scene.getStylesheets()).hasSize(1)
+                                              .allMatch(sheet -> sheet.endsWith("app-atlantafx.css"));
         }
         finally {
             Application.setUserAgentStylesheet(previous);
@@ -832,8 +804,8 @@ class MainFxmlLoadTest {
                 Scene scene = new Scene(new VBox(combo.get(), logView.get()), 480, 320);
                 scene.getStylesheets().add(App.class.getResource(App.STYLESHEET).toExternalForm());
                 Application.setUserAgentStylesheet(new CupertinoLight().getUserAgentStylesheet());
-                SystemTheme.stylesheetsFor(AppTheme.CUPERTINO, ColorScheme.LIGHT)
-                           .forEach(sheet -> scene.getStylesheets().add(SystemTheme.url(sheet)));
+                scene.getStylesheets().add(
+                        SystemTheme.class.getResource(SystemTheme.STYLESHEET).toExternalForm());
 
                 stage.set(new Stage());
                 stage.get().setScene(scene);
@@ -867,47 +839,6 @@ class MainFxmlLoadTest {
                 }
                 Application.setUserAgentStylesheet(previous);
             });
-        }
-    }
-
-    @ParameterizedTest
-    @CsvSource({"LIGHT", "DARK"})
-    void should_give_buttons_fields_and_pickers_appkit_s_one_control_height_under_the_cupertino_theme(
-            ColorScheme scheme) throws Exception {
-        if (!toolkitReady) {
-            abort("No JavaFX toolkit available");
-        }
-
-        String previous = Application.getUserAgentStylesheet();
-        AtomicReference<double[]> heights = new AtomicReference<>();
-
-        try {
-            onFxThread(() -> {
-                Button button = new Button("Cancel");
-                TextField field = new TextField();
-                ComboBox<String> picker = new ComboBox<>(FXCollections.observableArrayList("English (en)"));
-                ComboBox<String> editablePicker = new ComboBox<>(FXCollections.observableArrayList("English (en)"));
-                editablePicker.setEditable(true);
-
-                Scene scene = new Scene(new VBox(button, field, picker, editablePicker), 480, 320);
-                scene.getStylesheets().add(App.class.getResource(App.STYLESHEET).toExternalForm());
-                Application.setUserAgentStylesheet(SystemTheme.themeFor(AppTheme.CUPERTINO, scheme)
-                                                              .getUserAgentStylesheet());
-                SystemTheme.stylesheetsFor(AppTheme.CUPERTINO, scheme)
-                           .forEach(sheet -> scene.getStylesheets().add(SystemTheme.url(sheet)));
-                scene.getRoot().applyCss();
-                scene.getRoot().layout();
-                heights.set(new double[] {button.getHeight(), field.getHeight(), picker.getHeight(),
-                                          editablePicker.getHeight()});
-            });
-
-            assertThat(heights.get()).as("push button, text field, pop-up and combo box share one height")
-                                     .containsOnly(heights.get()[0]);
-            assertThat(heights.get()[0]).as("AppKit's regular control height at a 13px system font")
-                                        .isCloseTo(24, within(2.0));
-        }
-        finally {
-            onFxThread(() -> Application.setUserAgentStylesheet(previous));
         }
     }
 

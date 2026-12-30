@@ -9,8 +9,8 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.input.KeyCombination;
 
 /**
- * Each desktop's menus. Windows and KDE menus carry access keys; macOS and GNOME menus have none,
- * so their labels are left without underscores.
+ * Each desktop's menus. Windows and KDE menus carry access keys; GNOME's have none, so their labels
+ * are left without underscores.
  */
 final class AppMenus {
 
@@ -28,8 +28,6 @@ final class AppMenus {
 
     static List<Menu> menuBar(DesktopPlatform platform, Actions actions) {
         return switch (platform) {
-            case MACOS -> List.of(menu("File", item("Settings…", SETTINGS_SHORTCUT, actions.settings())),
-                                  menu("Help", item(ABOUT, null, actions.about())));
             case WINDOWS -> List.of(menu("_File",
                                          item("_Settings…", SETTINGS_SHORTCUT, actions.settings()),
                                          new SeparatorMenuItem(),

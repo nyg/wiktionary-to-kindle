@@ -88,9 +88,6 @@ public class MainController {
 
     private static final double DEFAULT_LOG_HEIGHT = 240;
 
-    /** The height of a macOS window toolbar unified with its title bar. */
-    private static final double UNIFIED_TITLE_BAR_HEIGHT = 52;
-
     /** The height of a libadwaita header bar. */
     private static final double GNOME_HEADER_BAR_HEIGHT = 47;
 
@@ -99,7 +96,6 @@ public class MainController {
     @FXML private HeaderBar headerBar;
     @FXML private HBox pageSwitcher;
     @FXML private MenuButton primaryMenuButton;
-    @FXML private Label windowTitle;
     @FXML private ToggleGroup pageGroup;
     @FXML private ToggleButton buildPageButton;
     @FXML private ToggleButton dumpsPageButton;
@@ -199,13 +195,7 @@ public class MainController {
         refreshDumps();
     }
 
-    /**
-     * Only the macOS title bar shows a title of its own: a decorated stage already has one, and a GNOME
-     * header bar holding a view switcher shows the switcher in its place.
-     */
     private void setUpHeader() {
-        windowTitle.setVisible(false);
-        windowTitle.managedProperty().bind(windowTitle.visibleProperty());
         // The centre slot keeps its child centred between the other two, so a leading switcher moves slot.
         if (!platform.centresPageSwitcher()) {
             headerBar.setCenter(null);
@@ -224,7 +214,6 @@ public class MainController {
 
     private void setUpMenus() {
         AppMenus.Actions actions = new AppMenus.Actions(this::onPreferences, this::onAbout, Platform::exit);
-        menuBar.setUseSystemMenuBar(platform.menuStyle() == DesktopPlatform.MenuStyle.SYSTEM_MENU_BAR);
         menuBar.getMenus().setAll(AppMenus.menuBar(platform, actions));
         primaryMenuButton.getItems().setAll(AppMenus.primaryMenu(platform, actions));
 
@@ -232,8 +221,7 @@ public class MainController {
         primaryMenuButton.setVisible(primaryMenu);
         primaryMenuButton.setManaged(primaryMenu);
         menuBar.setVisible(!primaryMenu);
-        // A system menu bar stays visible, since its skin is what installs the system menus, but takes no space.
-        menuBar.setManaged(platform.menuStyle() == DesktopPlatform.MenuStyle.MENU_BAR);
+        menuBar.setManaged(!primaryMenu);
     }
 
     /**
@@ -267,12 +255,6 @@ public class MainController {
         if (platform.extendsIntoTitleBar()) {
             stage.initStyle(StageStyle.EXTENDED);
         }
-        if (platform == DesktopPlatform.MACOS) {
-            windowTitle.setText(AppInfo.DISPLAY_NAME);
-            windowTitle.setVisible(true);
-            headerBar.setMinHeight(UNIFIED_TITLE_BAR_HEIGHT);
-            HeaderBar.setSystemButtonHeight(stage, UNIFIED_TITLE_BAR_HEIGHT);
-        }
         if (platform == DesktopPlatform.GNOME) {
             headerBar.setMinHeight(GNOME_HEADER_BAR_HEIGHT);
             headerBar.setLeft(balancingSpacer(stage));
@@ -285,10 +267,6 @@ public class MainController {
     private void addSceneShortcuts(Scene scene) {
         if (platform.hasQuitShortcut()) {
             scene.getAccelerators().put(AppMenus.QUIT_SHORTCUT, Platform::exit);
-        }
-        // macOS drops the system menu's key equivalent whenever a text field has focus, so the scene answers it too.
-        if (platform.menuStyle() == DesktopPlatform.MenuStyle.SYSTEM_MENU_BAR) {
-            scene.getAccelerators().put(AppMenus.SETTINGS_SHORTCUT, this::onPreferences);
         }
     }
 
@@ -548,9 +526,8 @@ public class MainController {
     static String dumpsPlaceholder(Path dumpsDir) {
         return switch (new DumpCatalog(dumpsDir).folderState()) {
             case MISSING -> "No dumps yet. The folder is created on the first download:%n%s".formatted(dumpsDir);
-            case UNREADABLE -> ("%s cannot be read.%nOn macOS, Documents is protected: grant access under System "
-                    + "Settings > Privacy & Security > Files and Folders, or choose another folder in "
-                    + "Preferences.").formatted(dumpsDir);
+            case UNREADABLE -> "%s cannot be read.%nCheck its permissions, or choose another folder in Preferences."
+                    .formatted(dumpsDir);
             case READABLE -> "No dumps downloaded yet.";
         };
     }

@@ -10,8 +10,6 @@ class DesktopPlatformTest {
 
     @ParameterizedTest
     @CsvSource(nullValues = "null", value = {
-            "Mac OS X, null, MACOS",
-            "macOS, KDE, MACOS",
             "Windows 11, null, WINDOWS",
             "Linux, GNOME, GNOME",
             "Linux, ubuntu:GNOME, GNOME",
@@ -20,6 +18,8 @@ class DesktopPlatformTest {
             "Linux, X-Cinnamon, GNOME",
             "Linux, null, GNOME",
             "FreeBSD, KDE, KDE",
+            "Mac OS X, null, GNOME",
+            "Mac OS X, KDE, KDE",
             "null, null, GNOME",
     })
     void should_detect_the_desktop_when_given_an_os_name_and_current_desktop(String osName, String currentDesktop,
@@ -33,7 +33,6 @@ class DesktopPlatformTest {
 
     @ParameterizedTest
     @CsvSource({
-            "MACOS, true, SYSTEM_MENU_BAR",
             "WINDOWS, false, MENU_BAR",
             "GNOME, true, PRIMARY_MENU",
             "KDE, false, MENU_BAR",
@@ -53,7 +52,6 @@ class DesktopPlatformTest {
 
     @ParameterizedTest
     @CsvSource({
-            "MACOS, Build Dictionary, Show in Finder, ':', false",
             "WINDOWS, Build dictionary, Open file location, '', true",
             "GNOME, Build Dictionary, Show in Files, '', false",
             "KDE, Build Dictionary, Open Containing Folder, ':', true",
@@ -78,7 +76,6 @@ class DesktopPlatformTest {
 
     @ParameterizedTest
     @CsvSource({
-            "MACOS, Settings, false, macos",
             "WINDOWS, Settings, false, windows",
             "GNOME, Preferences, true, gnome",
             "KDE, Configure — Wiktionary to Kindle, false, kde",

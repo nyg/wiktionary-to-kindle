@@ -4,28 +4,24 @@ import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * The window conventions of each desktop, after its own guidelines: Apple's HIG, Windows' Fluent
- * design and Win32 UX guide, the GNOME HIG and the KDE HIG. Linux is split by desktop rather than
- * treated as one, since GNOME and KDE disagree on nearly every point here.
+ * The window conventions of each desktop, after its own guidelines: Windows' Fluent design and Win32
+ * UX guide, the GNOME HIG and the KDE HIG. Linux is split by desktop rather than treated as one,
+ * since GNOME and KDE disagree on nearly every point here. Any other system, a developer's Mac
+ * included, is treated as Linux.
  */
 public enum DesktopPlatform {
 
-    MACOS,
     WINDOWS,
     GNOME,
     KDE;
 
     public enum MenuStyle {
-        SYSTEM_MENU_BAR,
         MENU_BAR,
         PRIMARY_MENU
     }
 
     public static DesktopPlatform detect(String osName, String currentDesktop) {
         String os = osName == null ? "" : osName.toLowerCase(Locale.ROOT);
-        if (os.startsWith("mac")) {
-            return MACOS;
-        }
         if (os.startsWith("windows")) {
             return WINDOWS;
         }
@@ -47,16 +43,15 @@ public enum DesktopPlatform {
     }
 
     /**
-     * macOS and GNOME draw the app's header as the title bar. Windows and KDE keep the system title
-     * bar: on Windows it is what provides Snap Layouts, and KDE's window manager decorates its own.
+     * GNOME draws the app's header as the title bar. Windows and KDE keep the system title bar: on
+     * Windows it is what provides Snap Layouts, and KDE's window manager decorates its own.
      */
     public boolean extendsIntoTitleBar() {
-        return this == MACOS || this == GNOME;
+        return this == GNOME;
     }
 
     public MenuStyle menuStyle() {
         return switch (this) {
-            case MACOS -> MenuStyle.SYSTEM_MENU_BAR;
             case WINDOWS, KDE -> MenuStyle.MENU_BAR;
             case GNOME -> MenuStyle.PRIMARY_MENU;
         };
@@ -67,24 +62,23 @@ public enum DesktopPlatform {
         return extendsIntoTitleBar();
     }
 
-    /** Windows and KDE put the affirmative button first; macOS and GNOME put it last. */
+    /** Windows and KDE put the affirmative button first; GNOME puts it last. */
     public boolean putsPrimaryButtonFirst() {
         return this == WINDOWS || this == KDE;
     }
 
-    /** Only Apple's and KDE's form layouts end a label with a colon. */
+    /** Only KDE's form layout ends a label with a colon. */
     public String labelSuffix() {
-        return this == MACOS || this == KDE ? ":" : "";
+        return this == KDE ? ":" : "";
     }
 
-    /** Windows uses sentence case for buttons; the other three use title case. */
+    /** Windows uses sentence case for buttons; the other two use title case. */
     public String startLabel() {
         return this == WINDOWS ? "Build dictionary" : "Build Dictionary";
     }
 
     public String revealLabel() {
         return switch (this) {
-            case MACOS -> "Show in Finder";
             case WINDOWS -> "Open file location";
             case GNOME -> "Show in Files";
             case KDE -> "Open Containing Folder";
@@ -93,7 +87,7 @@ public enum DesktopPlatform {
 
     public String settingsTitle() {
         return switch (this) {
-            case MACOS, WINDOWS -> "Settings";
+            case WINDOWS -> "Settings";
             case GNOME -> "Preferences";
             case KDE -> "Configure — Wiktionary to Kindle";
         };

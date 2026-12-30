@@ -2,6 +2,8 @@
 
 What the `edu.self.w2k.gui` package relies on that the code alone does not say. FXML and CSS live in `src/main/resources/edu/self/w2k/gui/`.
 
+This is the desktop app of Windows and Linux; macOS has its own, see [`macos.md`](macos.md). `mvn javafx:run` still opens it on a Mac, for development only: it looks as on GNOME there, or as on KDE with `XDG_CURRENT_DESKTOP=KDE`.
+
 ## Classes
 
 - `Launcher` — plain `main`; never extends `Application`
@@ -40,43 +42,33 @@ The "Entry layout" row sits on the Build page rather than in Settings, because i
 
 ## Themes
 
-- **The theme is a preference; the platform only picks its default.** `AppTheme` lives in `config`, so `Preferences` stays JavaFX-free for the CLI. It has three values, `JAVAFX`, `CUPERTINO` and `PRIMER`, persisted as `theme=javafx|cupertino|primer`. `AppTheme.defaultFor(osName)` returns `CUPERTINO` on macOS and `PRIMER` everywhere else; an explicit choice wins, and an unreadable or unknown value falls back to the default.
+- **The theme is a preference**, `AppTheme.DEFAULT` (`PRIMER`) until one is chosen. `AppTheme` lives in `config`, so `Preferences` stays JavaFX-free for the CLI. It has three values, `JAVAFX`, `CUPERTINO` and `PRIMER`, persisted as `theme=javafx|cupertino|primer`. An unreadable or unknown value falls back to the default. The native macOS app shares the file and keeps the key without reading it.
 - **Preferences restyles the open window with no restart.** `SystemTheme.install(scene, choice)` takes `MainController.themeChoice()`, which is `preferencesProperty().map(Preferences::theme)`. Under `CUPERTINO` or `PRIMER` it applies the light or dark variant (`SystemTheme.themeFor`) from `Platform.getPreferences().getColorScheme()` and re-applies from a listener on `colorSchemeProperty()`. Under `JAVAFX` it restores `Application.STYLESHEET_MODENA` **and removes `app-atlantafx.css` from the scene**: that sheet's rules name AtlantaFX tokens, which resolve to nothing under Modena. Any failure degrades at `debug` to the untouched default.
 - **A colour token belongs to one theme.** `app.css` is written against Modena tokens and always loaded. `app-atlantafx.css` restates each rule whose tokens AtlantaFX does not define (notably `-fx-selection-bar`, without which selected log lines go unpainted) and is added only when an AtlantaFX theme is installed. A new colour goes in both sheets, each naming its own theme's token; a token from one theme is an unresolved lookup under the other. Give a rule in `app-atlantafx.css` the platform class in its selector wherever `app.css` has one, or the shared AtlantaFX rule outranks it.
 - **Row metrics are restated per theme too.** `app.css` sets `-fx-fixed-cell-size: 24px`, measured against Modena. Cupertino pads a drop-down cell by 6px top and bottom, which cuts every language name in half at that size, and sizes list rows at `3em`, which makes log lines 34.5px instead of 16px. `MainFxmlLoadTest.should_keep_list_rows_compact_and_unclipped_under_the_cupertino_theme` measures real cells; it needs `Platform.setImplicitExit(false)`, since it shows a window and closing the last one would take the toolkit down for every later test.
-- **`SystemTheme.stylesheetsFor`** is the single place that decides which app sheets go with a theme and in what order; `SystemTheme.apply` adds and removes them to match.
 - **Dialogs are dressed by hand.** A dialog pane inherits the user agent stylesheet but none of the app's classes. `MainController.dressDialog` copies the main scene's stylesheets and the platform style class onto every dialog it opens.
-
-### Cupertino
-
-AtlantaFX's Cupertino follows iOS: 29px controls, white outlined push buttons, blue arrows on every combo box, a grey toolbar. `app-cupertino.css` replaces those with AppKit's values on macOS 27, sampled from controls rendered off-screen with `cacheDisplay`: 24px regular controls, borderless grey push buttons, a pop-up look for non-editable combo boxes and an NSComboBox look for editable ones (hairline field, chevron in a small filled box), borderless check boxes, one filled track for the page switcher, a white toolbar under a hairline and a 15px title. `app-cupertino-dark.css` restates only its tokens.
-
-- Its rules are author rules, so they outrank every Cupertino rule they touch, variants included: a token set on `.button` replaces the one Cupertino gives `.button:default` too. The default button is restated for that reason, and any other Cupertino variant put to use needs the same.
-- Focus rings follow AppKit: fields ring whenever focused, push buttons and pop-ups only on `:focus-visible`.
-- CSS cannot reach the font. JavaFX's `System` family offers Regular, Bold and their italics, so semibold falls back to Regular, and SF's spacing is decided in code.
 
 ## Desktop conventions
 
-Every per-desktop decision is read from `DesktopPlatform` (`MACOS`, `WINDOWS`, `GNOME`, `KDE`): title bar, menu style, labels, button order. `DesktopPlatform.current()` splits Linux by `XDG_CURRENT_DESKTOP`, a colon-separated list: any `KDE` entry means KDE, anything else GNOME. `MainController` takes the platform as a constructor argument, so `MainFxmlLoadTest` builds the window for all four on any host. `attachTo(stage)` applies what needs the stage and must run before the stage is shown. The root gets the platform's style class (`macos`, `windows`, `gnome`, `kde`), and every per-desktop stylesheet rule hangs off it.
+Every per-desktop decision is read from `DesktopPlatform` (`WINDOWS`, `GNOME`, `KDE`): title bar, menu style, labels, button order. `DesktopPlatform.current()` splits everything but Windows by `XDG_CURRENT_DESKTOP`, a colon-separated list: any `KDE` entry means KDE, anything else GNOME. `MainController` takes the platform as a constructor argument, so `MainFxmlLoadTest` builds the window for all three on any host. `attachTo(stage)` applies what needs the stage and must run before the stage is shown. The root gets the platform's style class (`windows`, `gnome`, `kde`), and every per-desktop stylesheet rule hangs off it.
 
-| | macOS | Windows | GNOME | KDE |
-|---|---|---|---|---|
-| Stage | extended; the header is the title bar | decorated, for Snap Layouts | extended, drawn as a libadwaita header bar | decorated; KWin draws the title bar |
-| Menus | system menu bar: File › Settings…, Help › About | in-window bar: File (Settings…, Exit), Help (About), with access keys | ☰ primary menu: Preferences, About | bar: File (Quit), Settings (Configure Wiktionary to Kindle…, Ctrl+Shift+,), Help (About) |
-| Page switcher | centred, Finder-style | left, tabs underlined in the accent colour | centred view switcher | left, tabs as on Windows |
-| Form | centred, right-aligned labels ending in a colon | left-aligned, no colons | boxed list on a grey page, no colons | centred, right-aligned labels with colons |
-| Buttons | Cancel before the default | primary first | Cancel before the primary; borderless except the suggested one | primary first |
-| Wording | title case | sentence case ("Build dictionary", "Open file location") | | title case |
-| Body text | | 14px, as in WinUI | 11pt | 10pt |
+| | Windows | GNOME | KDE |
+|---|---|---|---|
+| Stage | decorated, for Snap Layouts | extended, drawn as a libadwaita header bar | decorated; KWin draws the title bar |
+| Menus | in-window bar: File (Settings…, Exit), Help (About), with access keys | ☰ primary menu: Preferences, About | bar: File (Quit), Settings (Configure Wiktionary to Kindle…, Ctrl+Shift+,), Help (About) |
+| Page switcher | left, tabs underlined in the accent colour | centred view switcher | left, tabs as on Windows |
+| Form | left-aligned, no colons | boxed list on a grey page, no colons | centred, right-aligned labels with colons |
+| Buttons | primary first | Cancel before the primary; borderless except the suggested one | primary first |
+| Wording | sentence case ("Build dictionary", "Open file location") | title case | title case |
+| Body text | 14px, as in WinUI | 11pt | 10pt |
 
-- **macOS** — The title bar shows the app's name; the version is left to About. Passing the 52px toolbar height to `HeaderBar.setSystemButtonHeight` is what centres the traffic lights: without it macOS keeps the 28px title bar's 68×28 button area at the top of the taller header. Settings and About belong in the app menu, but JavaFX has no API for it. ⌘, is also put on the scene's accelerators, because macOS never hands the menu its key equivalent while a text field has focus, and the pickers are editable.
 - **GNOME** — JavaFX paints the round Adwaita-style window buttons itself (`WindowDecorationGnome.css` in the Linux graphics jar). The primary menu carries no Quit, so Ctrl+Q is bound on the scene. `HeaderBar` centres its centre slot between the side slots, not on the bar, so `balancingSpacer` puts a left spacer as wide as the menu button plus the window buttons.
 
 ## Window mechanics
 
 - **Pages** are a `ToggleGroup` of two segments over a `StackPane`, not a `TabPane`. The group's listener re-selects the previous segment when the selected one is clicked, since a toggle group otherwise allows none and the window would go blank. Where the switcher leads the header (Windows, KDE) it moves to the left slot, because the centre slot keeps its child centred.
-- **Header dragging**: on an extended stage only the `HeaderBar`'s own background drags the window, and a child blocks it unless it carries a `HeaderBar.dragType`. The title takes `DRAGGABLE_SUBTREE`, so its text drags too; the switcher and GNOME's balancing spacer take `DRAGGABLE`, which leaves the buttons inside them clickable. JavaFX has no public hit test, so `MainFxmlLoadTest` reaches `Scene$ScenePeerListener.pickHeaderArea`, the one glass calls, through reflection.
-- **The menu bar is built in code** (`AppMenus`). `useSystemMenuBar` is set only on macOS, where the bar stays visible, because its skin is what installs the system menus, but unmanaged, or its padding leaves a strip across the top of the window.
+- **Header dragging**: on an extended stage only the `HeaderBar`'s own background drags the window, and a child blocks it unless it carries a `HeaderBar.dragType`. The switcher and GNOME's balancing spacer take `DRAGGABLE`, which leaves the buttons inside them clickable. JavaFX has no public hit test, so `MainFxmlLoadTest` reaches `Scene$ScenePeerListener.pickHeaderArea`, the one glass calls, through reflection.
+- **The menu bar is built in code** (`AppMenus`), and hidden on GNOME, which has the primary menu instead.
 - **The form is a column of `form-row` HBoxes**, not a `GridPane`, so the stylesheet alone can turn it into a right-aligned column, a left-aligned one or a boxed list.
 - **The log is a disclosure**, closed at launch and opened by a failure. `resizeWindowForLog` grows or shrinks the window by its height, since the launch window is sized without it.
 - **The status and progress bar** live in the footer and are hidden, not unmanaged: that box is also the spacer between the buttons.

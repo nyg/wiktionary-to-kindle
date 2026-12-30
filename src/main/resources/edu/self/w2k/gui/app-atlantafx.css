@@ -20,7 +20,7 @@
     -fx-border-color: transparent transparent -color-border-default transparent;
 }
 
-/* A macOS toolbar switcher, as in Finder: borderless segments, the selected one filled in grey. */
+/* GNOME's view switcher: borderless segments, the selected one filled in grey. */
 .segmented .toggle-button {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
@@ -109,13 +109,13 @@
     -fx-background-color: -color-fg-default;
 }
 
-/* Cupertino sizes table headers for touch; macOS draws them at about 28px, in regular weight. */
+/* AtlantaFX draws table headers 40px tall and bold. */
 .table-view > .column-header-background .column-header {
     -fx-size: 28px;
     -fx-font-weight: normal;
 }
 
-/* A disabled default button keeps its accent fill under Cupertino; macOS greys it like any other. */
+/* AtlantaFX leaves a disabled default button its accent fill; desktops grey it like any other. */
 .button:default:disabled {
     -color-button-bg: -color-bg-default;
     -color-button-fg: -color-fg-default;

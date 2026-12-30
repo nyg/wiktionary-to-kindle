@@ -20,7 +20,6 @@
 - **`java-ci.yaml`** — `ci` calls the Maven CI workflow of `nyg/workflows`, which runs `mvn verify` under `xvfb-run` on Ubuntu. `package` builds the macOS DMG on Apple Silicon and on Intel, and the Windows `app-image`. The DMGs are kept for a week as artifacts of the run, to try a PR's app on a Mac. `exe`, `deb` and `rpm` are release-only: a WiX, `fakeroot` or `rpmbuild` breakage surfaces when a release is cut, not in a PR.
 - **The macOS runners are pinned to `macos-26` and `macos-26-intel`**, in `release.yml` too, because their Xcode decides how the app looks. Moving to a newer image changes the controls, so look at the app after it.
 - **Every workflow that sets up Java reads the JDK from `.tool-versions`**, which Renovate bumps. `release.yml` must keep reading it: jlink builds the shipped runtime from the build JDK, so a floating `25` would ship a runtime the `package` job never probed.
-- **`screenshots.yml`** — captures the real main window on macOS for the README's `assets/screenshots/macos.png`. It runs `ScreenshotLauncher`, a test-sources `main` that opens the window through `App.showMainWindow` with English and Greek already picked and prints `SCREENSHOT READY` once kaikki's language list has arrived, then grabs that one window with `screencapture -l`, which keeps the shadow macOS draws around it. The workflow runs by hand and on PRs that touch it or the launcher. Nothing commits its output: after a UI change, run it and copy the `screenshots` artifact into `assets/screenshots/`.
 
 ## Release
 
