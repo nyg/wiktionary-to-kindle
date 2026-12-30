@@ -51,7 +51,8 @@
             src/main/java/edu/self/w2k/gui/App.java,
             src/main/java/edu/self/w2k/gui/Launcher.java,
             src/main/java/edu/self/w2k/gui/MainController.java,
-            src/main/java/edu/self/w2k/gui/PreferencesDialog.java
+            src/main/java/edu/self/w2k/gui/PreferencesDialog.java,
+            src/main/java/edu/self/w2k/helper/HelperMain.java
         </sonar.coverage.exclusions>
     </properties>
 
