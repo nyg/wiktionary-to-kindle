@@ -78,6 +78,9 @@ build_runtime() {
     --no-man-pages \
     --compress zip-6 \
     --output "$RUNTIME"
+  # jlink writes the licences read-only, and an app that is not notarized has to have its quarantine
+  # attribute removed by hand, which fails on read-only files.
+  chmod -R u+w "$RUNTIME"
 }
 
 # The check scripts/package.sh runs on its own image: a missing TLS provider or missing locale data
@@ -94,19 +97,21 @@ verify_runtime() {
     edu.self.w2k.helper.HelperMain || die "runtime image is incomplete — see the failure above"
 }
 
-# makehybrid and convert never attach the image, unlike `hdiutil create`, which fails with "Resource
-# busy" now and then on CI runners.
 build_dmg() {
   local dmg="$1"
-  local contents="$BUILD_DIR/dmg" image="$BUILD_DIR/uncompressed.dmg"
+  local contents="$BUILD_DIR/dmg" attempt
   log "hdiutil: building $(basename "$dmg")"
-  rm -rf "$contents" "$image" "$BUILD_DIR"/wiktionary-to-kindle-*.dmg
+  rm -rf "$contents" "$BUILD_DIR"/wiktionary-to-kindle-*.dmg
   mkdir -p "$contents"
   ditto "$APP" "$contents/$APP_NAME.app"
   ln -s /Applications "$contents/Applications"
-  hdiutil makehybrid -hfs -hfs-volume-name "$APP_NAME" -o "$image" "$contents"
-  hdiutil convert "$image" -format ULMO -o "$dmg"
-  rm -rf "$contents" "$image"
+  # Now and then a CI runner answers "Resource busy", and the next attempt works.
+  for attempt in 1 2 3; do
+    hdiutil create -volname "$APP_NAME" -srcfolder "$contents" -format ULMO -ov "$dmg" && break
+    [[ "$attempt" -lt 3 ]] || die "hdiutil could not build the DMG"
+    sleep 5
+  done
+  rm -rf "$contents"
 }
 
 main() {

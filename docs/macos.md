@@ -47,7 +47,8 @@ Any of them can answer `failed` instead.
 - **It builds for the processor it runs on**, app and Java runtime alike. On Apple Silicon, `JAVA_HOME=<Intel JDK> arch -x86_64 /bin/bash scripts/package-macos.sh` builds the Intel app under Rosetta.
 - **The bundle identifier is the one the JavaFX app had**, and so is the app's name, so an upgrade replaces the old app.
 - **The module list repeats `scripts/package.sh`** without JavaFX. A module added to one belongs in the other. Both scripts run `RuntimeProbe.java` inside the image they have linked, see [`packaging.md`](packaging.md).
-- **The DMG is made without attaching it**, with `hdiutil makehybrid` and `convert`. `hdiutil create` attaches the image while it fills it, which fails on CI runners now and then ("Resource busy") and is not allowed in a sandbox.
+- **The DMG comes from `hdiutil create`, not `makehybrid`.** The latter works in a sandbox, but gives every file a `com.apple.FinderInfo` attribute, which makes the app's signature invalid. CI checks the signature of a copy taken from the DMG.
+- **The runtime image is made writable.** jlink writes its licences read-only, and `xattr -dr com.apple.quarantine`, which the README asks for, fails on read-only files.
 
 ## Conventions
 
