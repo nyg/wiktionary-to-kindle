@@ -104,8 +104,8 @@ build_dmg() {
   mkdir -p "$contents"
   ditto "$APP" "$contents/$APP_NAME.app"
   ln -s /Applications "$contents/Applications"
-  hdiutil makehybrid -quiet -hfs -hfs-volume-name "$APP_NAME" -o "$image" "$contents"
-  hdiutil convert -quiet "$image" -format ULMO -o "$dmg"
+  hdiutil makehybrid -hfs -hfs-volume-name "$APP_NAME" -o "$image" "$contents"
+  hdiutil convert "$image" -format ULMO -o "$dmg"
   rm -rf "$contents" "$image"
 }
 
