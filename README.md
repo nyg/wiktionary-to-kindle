@@ -10,7 +10,7 @@ Turns Wiktionary into a MOBI dictionary your Kindle can use for tap-to-define â€
 Available as a desktop app that bundles its own Java runtime, or as a command-line tool.
 
 <p align="center">
-  <img src="assets/screenshots/macos.png" width="70%" alt="The app on macOS: the Wiktionary edition and word language pickers, the dictionary title they produce, and the Build Dictionary button">
+  <img src="assets/screenshots/macos.png" width="70%" alt="The app on macOS: the Wiktionary edition and word language pickers, the entry layout with its Customize button, the dictionary title, and the Build Dictionary button">
 </p>
 
 ## Contents
