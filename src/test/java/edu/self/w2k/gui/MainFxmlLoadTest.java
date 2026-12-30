@@ -49,7 +49,6 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.VBox;
-import javafx.scene.text.Text;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
@@ -863,10 +862,12 @@ class MainFxmlLoadTest {
         return textHeight(cell) + cell.getInsets().getTop() + cell.getInsets().getBottom();
     }
 
+    /**
+     * Read from the node the cell draws. A separate {@code Text} with the same font can leave out the
+     * rounding a cell applies to its lines, and come out at 15.3px where the cell takes 18px.
+     */
     private static double textHeight(ListCell<?> cell) {
-        Text text = new Text(cell.getText());
-        text.setFont(cell.getFont());
-        return text.getLayoutBounds().getHeight();
+        return cell.lookup(".text").getLayoutBounds().getHeight();
     }
 
     /** Collects {@code {height, preferred height, text height}} for every filled cell below {@code parent}. */
