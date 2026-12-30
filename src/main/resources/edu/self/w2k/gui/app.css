@@ -227,10 +227,15 @@
     -fx-text-fill: #b06000;
 }
 
-/* The console is read as a stream of timestamped lines, so it needs a monospaced grid. */
+/* The console is read as a stream of timestamped lines, so it needs a monospaced grid. JavaFX looks up one font family, not a list. */
 .log-view {
-    -fx-font-family: "SF Mono", "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    -fx-font-family: monospace;
     -fx-font-size: 11.5px;
+}
+
+/* Windows maps monospace to Courier New. */
+.windows .log-view {
+    -fx-font-family: Consolas;
 }
 
 .log-view .list-cell {
