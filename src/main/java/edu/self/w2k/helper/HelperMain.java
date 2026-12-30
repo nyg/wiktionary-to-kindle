@@ -4,11 +4,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
-import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import edu.self.w2k.config.Preferences;
 import edu.self.w2k.kaikki.KaikkiCatalog;
 import edu.self.w2k.pipeline.DictionaryPipeline;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class HelperMain {

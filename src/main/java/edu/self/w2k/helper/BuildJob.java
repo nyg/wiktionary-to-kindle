@@ -3,6 +3,7 @@ package edu.self.w2k.helper;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
 import edu.self.w2k.config.Preferences;
@@ -18,12 +19,12 @@ class BuildJob {
     private final DictionaryPipeline pipeline;
     private final EventWriter events;
 
-    private volatile Thread worker;
-    private volatile Process kindling;
+    private final AtomicReference<Thread> worker = new AtomicReference<>();
+    private final AtomicReference<Process> kindling = new AtomicReference<>();
     private volatile boolean cancelled;
 
     Event run(Supplier<Preferences> preferences) {
-        worker = Thread.currentThread();
+        worker.set(Thread.currentThread());
         if (cancelled) {
             return new Event.Cancelled(request.id());
         }
@@ -46,18 +47,18 @@ class BuildJob {
 
     void cancel() {
         cancelled = true;
-        Thread thread = worker;
+        Thread thread = worker.get();
         if (thread != null) {
             thread.interrupt();
         }
-        Process process = kindling;
+        Process process = kindling.get();
         if (process != null) {
             process.destroy();
         }
     }
 
     private void onKindlingStart(Process process) {
-        kindling = process;
+        kindling.set(process);
         if (cancelled) {
             process.destroy();
         }
