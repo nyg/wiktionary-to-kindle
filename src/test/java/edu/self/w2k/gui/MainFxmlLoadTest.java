@@ -49,6 +49,8 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.HeaderBar;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
@@ -65,6 +67,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 /**
  * Loads {@code main.fxml} for real, because nothing else catches a mistake in it: a misspelled
@@ -844,6 +847,64 @@ class MainFxmlLoadTest {
                 }
                 Application.setUserAgentStylesheet(previous);
             });
+        }
+    }
+
+    /**
+     * JavaFX looks up a single font family and falls back to the proportional system font, without an
+     * error, when it is not installed. Only the current desktop is tried, since the font of another one
+     * may be missing here.
+     */
+    @ParameterizedTest
+    @EnumSource(AppTheme.class)
+    void should_draw_log_lines_in_a_monospaced_font_when_a_theme_is_applied(AppTheme theme) throws Exception {
+        if (!toolkitReady) {
+            abort("No JavaFX toolkit available");
+        }
+
+        // Given
+        String previous = Application.getUserAgentStylesheet();
+        AtomicReference<Parent> root = new AtomicReference<>();
+        MainController controller = loadOnFxThread(root);
+        ListView<String> logView = readLogView(controller);
+        ToggleButton logToggle = readField(controller, "logToggle", ToggleButton.class);
+        List<Font> fonts = new ArrayList<>();
+        List<Double> narrowWidths = new ArrayList<>();
+        List<Double> wideWidths = new ArrayList<>();
+
+        try {
+            // When
+            onFxThread(() -> {
+                Scene scene = new Scene(root.get(), 640, 640);
+                scene.getStylesheets().add(App.class.getResource(App.STYLESHEET).toExternalForm());
+                SystemTheme.apply(scene, theme);
+                logToggle.setSelected(true);
+                logView.getItems().setAll("12:00:00 INFO  - started");
+                root.get().applyCss();
+                root.get().layout();
+
+                logView.lookupAll(".list-cell").stream()
+                       .map(ListCell.class::cast)
+                       .filter(cell -> !cell.isEmpty())
+                       .forEach(cell -> {
+                           Text narrow = new Text("iiiiiiiiii");
+                           Text wide = new Text("WWWWWWWWWW");
+                           narrow.setFont(cell.getFont());
+                           wide.setFont(cell.getFont());
+                           fonts.add(cell.getFont());
+                           narrowWidths.add(narrow.getLayoutBounds().getWidth());
+                           wideWidths.add(wide.getLayoutBounds().getWidth());
+                       });
+            });
+
+            // Then
+            assertThat(fonts).isNotEmpty();
+            assertThat(narrowWidths)
+                    .as("every character must take the same width, but the log is drawn in %s", fonts)
+                    .isEqualTo(wideWidths);
+        }
+        finally {
+            onFxThread(() -> Application.setUserAgentStylesheet(previous));
         }
     }
 
