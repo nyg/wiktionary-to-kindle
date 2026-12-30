@@ -7,7 +7,7 @@
 }
 
 .combo-box-popup .list-view {
-    -fx-fixed-cell-size: 30px;
+    -fx-fixed-cell-size: 34px;
 }
 
 .log-view .list-cell:filled:selected {

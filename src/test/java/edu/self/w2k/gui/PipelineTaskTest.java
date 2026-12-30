@@ -48,23 +48,23 @@ class PipelineTaskTest {
     void should_destroy_kindling_process_when_cancelled_mid_build() throws Exception {
         // Given a real long-running subprocess standing in for kindling-cli, registered through the
         // same callback the converter uses
-        Process sleeper = new ProcessBuilder("sleep", "30").start();
+        Process waitingForInput = new ProcessBuilder("sort").start();
         DictionaryPipeline pipeline = new DictionaryPipeline(
                 (_, _, _) -> () -> new DownloadResult(DUMP, false),
                 (_, _, _, _, _, onKindlingStart) -> {
-                    onKindlingStart.accept(sleeper);
+                    onKindlingStart.accept(waitingForInput);
                     return MOBI;
                 });
         PipelineTask task = new PipelineTask(pipeline, PREFS, "el", "en", ProgressListener.NOOP);
         task.call();
-        assertThat(sleeper.isAlive()).isTrue();
+        assertThat(waitingForInput.isAlive()).isTrue();
 
         // When
         task.terminateKindling();
 
         // Then — interrupting the waiting thread alone would leave this process running
-        assertThat(sleeper.waitFor(20, TimeUnit.SECONDS)).isTrue();
-        assertThat(sleeper.isAlive()).isFalse();
+        assertThat(waitingForInput.waitFor(20, TimeUnit.SECONDS)).isTrue();
+        assertThat(waitingForInput.isAlive()).isFalse();
     }
 
     @Test
@@ -82,7 +82,8 @@ class PipelineTaskTest {
     @Test
     void should_tolerate_an_already_finished_process_when_cancelled() throws Exception {
         // Given
-        Process finished = new ProcessBuilder("true").start();
+        Process finished = new ProcessBuilder("sort").start();
+        finished.getOutputStream().close();
         finished.waitFor();
         DictionaryPipeline pipeline = new DictionaryPipeline(
                 (_, _, _) -> () -> new DownloadResult(DUMP, false),

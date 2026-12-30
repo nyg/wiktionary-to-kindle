@@ -17,7 +17,7 @@
 
 ## CI
 
-- **`java-ci.yaml`** — `ci` calls the Maven CI workflow of `nyg/workflows`, which runs `mvn verify` under `xvfb-run` on Ubuntu. `package` builds the macOS DMG on Apple Silicon and on Intel, and the Windows `app-image`. The DMGs are kept for a week as artifacts of the run, to try a PR's app on a Mac. `exe`, `deb` and `rpm` are release-only: a WiX, `fakeroot` or `rpmbuild` breakage surfaces when a release is cut, not in a PR.
+- **`java-ci.yaml`** — `ci` calls the Maven CI workflow of `nyg/workflows`, which runs `mvn verify` under `xvfb-run` on Ubuntu. `test-windows` runs the same tests on Windows, where paths, processes and font metrics differ; its runner has a desktop, so the window tests run there too. They skip themselves when JavaFX cannot start, so a sudden rise in skipped tests means that they no longer run. `package` builds the macOS DMG on Apple Silicon and on Intel, and the Windows `app-image`. The DMGs are kept for a week as artifacts of the run, to try a PR's app on a Mac. `exe`, `deb` and `rpm` are release-only: a WiX, `fakeroot` or `rpmbuild` breakage surfaces when a release is cut, not in a PR.
 - **The macOS runners are pinned to `macos-26` and `macos-26-intel`**, in `release.yml` too, because their Xcode decides how the app looks. Moving to a newer image changes the controls, so look at the app after it.
 - **Every workflow that sets up Java reads the JDK from `.tool-versions`**, which Renovate bumps. `release.yml` must keep reading it: jlink builds the shipped runtime from the build JDK, so a floating `25` would ship a runtime the `package` job never probed.
 

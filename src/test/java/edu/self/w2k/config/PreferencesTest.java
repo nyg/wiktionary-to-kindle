@@ -18,9 +18,9 @@ class PreferencesTest {
     @Test
     void should_round_trip_all_values_when_stored_and_loaded() throws Exception {
         // Given
-        Preferences original = new Preferences(Path.of("/data/dumps"),
-                                               Path.of("/data/dictionaries"),
-                                               Optional.of(Path.of("/usr/local/bin/kindling-cli")),
+        Preferences original = new Preferences(tmp.resolve("dumps"),
+                                               tmp.resolve("dictionaries"),
+                                               Optional.of(tmp.resolve("kindling-cli")),
                                                Optional.of("v0.28.0"),
                                                AppTheme.CUPERTINO,
                                                true,
@@ -38,8 +38,8 @@ class PreferencesTest {
     @Test
     void should_round_trip_empty_optionals_when_stored_and_loaded() throws Exception {
         // Given
-        Preferences original = new Preferences(Path.of("/data/dumps"),
-                                               Path.of("/data/dictionaries"),
+        Preferences original = new Preferences(tmp.resolve("dumps"),
+                                               tmp.resolve("dictionaries"),
                                                Optional.empty(),
                                                Optional.empty(),
                                                AppTheme.JAVAFX, false, EntryLayout.FULL);
@@ -52,7 +52,7 @@ class PreferencesTest {
         // Then
         assertThat(loaded.kindlingCliPath()).isEmpty();
         assertThat(loaded.kindlingVersion()).isEmpty();
-        assertThat(loaded.dumpsDir()).isEqualTo(Path.of("/data/dumps"));
+        assertThat(loaded.dumpsDir()).isEqualTo(tmp.resolve("dumps"));
     }
 
     @Test
@@ -106,7 +106,7 @@ class PreferencesTest {
         Preferences loaded = Preferences.load(file);
 
         // Then
-        assertThat(loaded.dumpsDir()).isEqualTo(Path.of("/custom/dumps"));
+        assertThat(loaded.dumpsDir()).isEqualTo(Path.of("/custom/dumps").toAbsolutePath());
         assertThat(loaded.dictionariesDir()).isEqualTo(Preferences.defaults().dictionariesDir());
         assertThat(loaded.kindlingCliPath()).isEmpty();
     }

@@ -97,10 +97,10 @@ class CLITest {
     }
 
     @Test
-    void should_download_into_the_preferences_dumps_directory_when_no_override_is_given() {
+    void should_download_into_the_preferences_dumps_directory_when_no_override_is_given(@TempDir Path prefs) {
         // Given
-        Preferences preferences = new Preferences(Path.of("/prefs/dumps"),
-                                                  Path.of("/prefs/dictionaries"),
+        Preferences preferences = new Preferences(prefs.resolve("dumps"),
+                                                  prefs.resolve("dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
                                                   AppTheme.JAVAFX, false, EntryLayout.FULL);
@@ -111,7 +111,7 @@ class CLITest {
         Path result = unit.dumpsDir(preferences);
 
         // Then — no longer the CWD-relative dumps/ the CLI used before it shared the GUI's locations
-        assertThat(result).isEqualTo(Path.of("/prefs/dumps"));
+        assertThat(result).isEqualTo(prefs.resolve("dumps"));
     }
 
     @Test
@@ -134,10 +134,10 @@ class CLITest {
     }
 
     @Test
-    void should_generate_from_and_into_the_preferences_directories_when_no_override_is_given() {
+    void should_generate_from_and_into_the_preferences_directories_when_no_override_is_given(@TempDir Path prefs) {
         // Given
-        Preferences preferences = new Preferences(Path.of("/prefs/dumps"),
-                                                  Path.of("/prefs/dictionaries"),
+        Preferences preferences = new Preferences(prefs.resolve("dumps"),
+                                                  prefs.resolve("dictionaries"),
                                                   Optional.empty(),
                                                   Optional.empty(),
                                                   AppTheme.JAVAFX, false, EntryLayout.FULL);
@@ -145,8 +145,8 @@ class CLITest {
         CLI.Generate unit = (CLI.Generate) parsed.subcommand().commandSpec().userObject();
 
         // When / Then
-        assertThat(unit.dumpsDir(preferences)).isEqualTo(Path.of("/prefs/dumps"));
-        assertThat(unit.dictionariesDir(preferences)).isEqualTo(Path.of("/prefs/dictionaries"));
+        assertThat(unit.dumpsDir(preferences)).isEqualTo(prefs.resolve("dumps"));
+        assertThat(unit.dictionariesDir(preferences)).isEqualTo(prefs.resolve("dictionaries"));
     }
 
     @Test
