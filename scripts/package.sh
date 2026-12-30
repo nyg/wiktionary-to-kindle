@@ -2,13 +2,14 @@
 #
 # Builds a self-contained desktop bundle with jlink + jpackage.
 #
-# One script for all three platforms: GitHub's windows runners provide bash, and the per-OS
-# differences here are small enough that two scripts would drift.
+# One script for Windows and Linux: GitHub's windows runners provide bash, and the per-OS differences
+# here are small enough that two scripts would drift. scripts/package-macos.sh builds the macOS app,
+# which is not a JavaFX one.
 #
 # Usage:
 #   scripts/package.sh [type...]
 #
-# Types are dmg and app-image on macOS, exe, msi and app-image on Windows, deb and rpm on Linux.
+# Types are exe, msi and app-image on Windows, deb and rpm on Linux.
 # Several may be given in one run, which links and verifies the runtime image once and then calls
 # jpackage per type. Defaults to the natural installer type for the host OS. Run `mvn package` first.
 set -euo pipefail
@@ -18,7 +19,6 @@ cd "$PROJECT_ROOT"
 
 readonly APP_NAME="Wiktionary to Kindle"
 readonly MAIN_CLASS="edu.self.w2k.gui.Launcher"
-readonly BUNDLE_ID="io.github.nyg.wiktionary-to-kindle"
 readonly VENDOR="nyg"
 
 readonly BUILD_DIR="target/package"
@@ -52,6 +52,8 @@ readonly JAVAFX_MODULES="javafx.controls,javafx.fxml"
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 
+[[ "$(uname -s)" != "Darwin" ]] || die "scripts/package-macos.sh builds the macOS app"
+
 # Override with MVN=... ; falls back to the Maven Daemon when plain mvn is absent.
 resolve_mvn() {
   if [[ -n "${MVN:-}" ]]; then
@@ -70,7 +72,6 @@ readonly MVN_CMD="$(resolve_mvn)"
 
 detect_default_type() {
   case "$(uname -s)" in
-    Darwin) echo "dmg" ;;
     Linux) echo "deb" ;;
     MINGW* | MSYS* | CYGWIN*) echo "app-image" ;;
     *) die "unsupported platform: $(uname -s)" ;;
@@ -87,13 +88,8 @@ case "$(uname -s)" in
 esac
 
 resolve_java_home() {
-  if [[ -n "${JAVA_HOME:-}" ]]; then
-    echo "$JAVA_HOME"
-  elif [[ -x /usr/libexec/java_home ]]; then
-    /usr/libexec/java_home
-  else
-    die "JAVA_HOME is not set and could not be detected"
-  fi
+  [[ -n "${JAVA_HOME:-}" ]] || die "JAVA_HOME is not set"
+  echo "$JAVA_HOME"
 }
 
 # Taken from the built JAR's filename rather than from Maven.
@@ -176,57 +172,23 @@ build_runtime() {
 # runtime missing the TLS provider, and one missing locale data.
 verify_runtime() {
   log "verifying runtime image"
-  local probe="$BUILD_DIR/RuntimeProbe.java"
-  cat > "$probe" <<'JAVA'
-public class RuntimeProbe {
-
-    /**
-     * Loads without initialising: a JavaFX Control's static initialiser demands a live toolkit, which
-     * a packaging check has no display for. Resolving the class is what proves the module is present.
-     */
-    private static void requireClass(String name) throws Exception {
-        Class.forName(name, false, ClassLoader.getSystemClassLoader());
-    }
-
-    public static void main(String[] args) throws Exception {
-        requireClass("javafx.fxml.FXMLLoader");
-        requireClass("javafx.scene.control.ComboBox");
-        requireClass("javax.imageio.ImageIO");
-        requireClass("atlantafx.base.theme.CupertinoDark");
-        requireClass("edu.self.w2k.gui.Launcher");
-        requireClass("edu.self.w2k.CLI");
-
-        String greek = java.util.Locale.forLanguageTag("el").getDisplayLanguage(java.util.Locale.ENGLISH);
-        if (greek.isBlank() || greek.equalsIgnoreCase("el")) {
-            throw new IllegalStateException("locale data missing: 'el' resolved to '" + greek + "'");
-        }
-        if (java.util.Locale.getISOLanguages().length < 150) {
-            throw new IllegalStateException("ISO language list truncated");
-        }
-
-        javax.net.ssl.SSLContext.getDefault().createSSLEngine();
-        boolean ec = java.util.Arrays.stream(java.security.Security.getProviders())
-                .flatMap(p -> p.getServices().stream())
-                .anyMatch(s -> "KeyAgreement".equals(s.getType()) && s.getAlgorithm().startsWith("ECDH"));
-        if (!ec) {
-            throw new IllegalStateException("no ECDH KeyAgreement provider: HTTPS would fail");
-        }
-        System.out.println("runtime probe OK (el=" + greek + ")");
-    }
-}
-JAVA
-
   # Compiled with the full JDK and then run inside the trimmed image: java's source-file mode needs
   # jdk.compiler, which a runtime image has no business shipping.
   local classes="$BUILD_DIR/probe-classes"
   rm -rf "$classes"
   mkdir -p "$classes"
-  "$java_home/bin/javac" -nowarn -d "$classes" "$probe"
+  "$java_home/bin/javac" -nowarn -d "$classes" scripts/RuntimeProbe.java
 
   "$RUNTIME_DIR/bin/java" \
     --add-modules "$JAVAFX_MODULES" \
     -cp "$classes$PATH_SEPARATOR$(find_app_jar)" \
-    RuntimeProbe || die "runtime image is incomplete — see the failure above"
+    RuntimeProbe \
+    javafx.fxml.FXMLLoader \
+    javafx.scene.control.ComboBox \
+    javax.imageio.ImageIO \
+    atlantafx.base.theme.CupertinoDark \
+    "$MAIN_CLASS" \
+    edu.self.w2k.CLI || die "runtime image is incomplete — see the failure above"
 }
 
 stage_input() {
@@ -240,7 +202,6 @@ stage_input() {
 
 icon_argument() {
   case "$(uname -s)" in
-    Darwin) [[ -f assets/icon.icns ]] && echo "--icon assets/icon.icns" ;;
     MINGW* | MSYS* | CYGWIN*) [[ -f assets/icon.ico ]] && echo "--icon assets/icon.ico" ;;
     *) [[ -f assets/icon.png ]] && echo "--icon assets/icon.png" ;;
   esac
@@ -252,12 +213,6 @@ icon_argument() {
 platform_arguments() {
   local type="$1"
   case "$(uname -s)" in
-    Darwin)
-      # --mac-package-name is left unset so CFBundleName falls back to --name: Apple suggests
-      # keeping the menu-bar name within 16 characters, which "Wiktionary to Kindle" exceeds, but a
-      # sixth spelling of the app's own name costs more than a long menu-bar title does.
-      echo "--mac-package-identifier $BUNDLE_ID"
-      ;;
     MINGW* | MSYS* | CYGWIN*)
       if [[ "$type" == "msi" || "$type" == "exe" ]]; then
         echo "--win-menu --win-dir-chooser --win-per-user-install --win-shortcut"

@@ -6,12 +6,10 @@
 
 Two front-ends share one service layer:
 
-- a **JavaFX desktop app** (`edu.self.w2k.gui.Launcher`), distributed as a jpackage bundle with an embedded Java runtime — the primary way users run this;
+- a **desktop app** with an embedded Java runtime — the primary way users run this. On Windows and Linux it is a JavaFX app (`edu.self.w2k.gui.Launcher`) in a jpackage bundle. On macOS it is a SwiftUI app under `macos/`, which drives the service layer through a bundled Java helper;
 - a **picocli CLI** (`edu.self.w2k.CLI`), shipped as a cross-platform fat JAR for Linux and scripted use.
 
 The service layer is UI-free: anything that needs JavaFX belongs in `gui`.
-
-A native macOS front-end is being built in SwiftUI under `macos/`, to replace the JavaFX app there. It drives the same service layer through a bundled Java helper, and is not released yet.
 
 Data source: [kaikki.org](https://kaikki.org) JSONL dumps, produced weekly by [wiktextract](https://github.com/tatuylonen/wiktextract) with all Lua templates expanded. One dump per Wiktionary language edition.
 
@@ -30,8 +28,8 @@ Requires Java 25 and Apache Maven.
 ```sh
 mvn package          # compiles, runs tests, produces the fat JAR
 mvn javafx:run       # runs the desktop app
-scripts/package.sh   # jlink + jpackage bundle for the host platform → target/dist
-scripts/package-macos.sh   # native macOS app, needs Xcode → target/macos
+scripts/package.sh   # Windows and Linux: jlink + jpackage bundle → target/dist
+scripts/package-macos.sh   # macOS: native app and its DMG, needs Xcode → target/macos
 ```
 
 `MainFxmlLoadTest` needs a graphics toolkit and self-skips without one; CI runs the suite under `xvfb-run`.
@@ -153,7 +151,7 @@ Entries whose renderable senses all carry a `form_of` reference (Latin *suis* �
 
 ## Key Conventions
 
-- **Naming**: the app has exactly two names, both in `AppInfo`. `DISPLAY_NAME` (`Wiktionary to Kindle`) is the window title, jpackage `--name`, `.app`/`.exe` and Scoop shortcut. `SLUG` (`wiktionary-to-kindle`) is the artifactId, CLI command, directories, release assets and brew/scoop package. Any third spelling is a bug. `--mac-package-name` is left unset so `CFBundleName` falls back to `--name`.
+- **Naming**: the app has exactly two names, both in `AppInfo`. `DISPLAY_NAME` (`Wiktionary to Kindle`) is the window title, jpackage `--name`, `CFBundleName`, `.app`/`.exe` and Scoop shortcut. `SLUG` (`wiktionary-to-kindle`) is the artifactId, CLI command, directories, release assets and brew/scoop package. Any third spelling is a bug.
 - **Progress** flows through `ProgressListener`, constructor-injected with a `NOOP` default, so each collaborator keeps its listener-free constructor. Emissions are throttled to roughly every 4 MB: the dump is millions of lines. Download progress needs `BodyHandlers.ofInputStream` plus a manual copy loop, because `ofFile` offers neither a byte callback nor a cancellation point. Parse progress counts the *compressed* stream, since a gzip member's uncompressed size is unknowable up front.
 - **Cancellation** takes two mechanisms: interrupting the worker covers the download and parse loops, but the kindling stage blocks in `Process.waitFor()`, so `PipelineTask` tracks the process and destroys it in `cancelled()`.
 - **Logging** uses SLF4J 2.x with Logback Classic, through Lombok's `@Slf4j` on every class. `logback.xml` configures the CLI console only; the GUI adds its appenders programmatically, so CLI output is untouched.

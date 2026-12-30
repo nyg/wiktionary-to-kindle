@@ -25,21 +25,24 @@ jobs:
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-  # Exercises jlink + jpackage on both release platforms. Without this, a broken module list or a
-  # packaging regression would stay hidden until someone cut a release — and the failures it catches
-  # (a missing JDK module, an unresolvable JavaFX module) never show up in `mvn verify`.
+  # Packages the app for macOS and Windows. Without this, a broken module list or a packaging
+  # regression would stay hidden until someone cut a release — and the failures it catches (a missing
+  # JDK module, an unresolvable JavaFX module, Swift code that does not compile) never show up in
+  # `mvn verify`.
   #
-  # The runtime probe inside package.sh is the real assertion: it checks TLS, locale data and the
-  # JavaFX modules from inside the freshly linked image.
+  # The runtime probe both scripts run is the real assertion: it checks TLS, locale data and the
+  # classes the app needs from inside the freshly linked image.
   package:
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            type: dmg
+          - os: macos-26
+            command: scripts/package-macos.sh
+          - os: macos-26-intel
+            command: scripts/package-macos.sh
           - os: windows-latest
-            type: app-image
+            command: scripts/package.sh app-image
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,4 +57,23 @@ jobs:
 
       - name: Package
         shell: bash
-        run: scripts/package.sh ${{ matrix.type }}
+        run: ${{ matrix.command }}
+
+      # The signature is checked on the app as a user copies it: a DMG can add attributes to the files
+      # that make it invalid.
+      - name: Check the app in the DMG
+        if: startsWith(matrix.os, 'macos')
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" target/macos/*.dmg
+          ditto "$RUNNER_TEMP/dmg/Wiktionary to Kindle.app" "$RUNNER_TEMP/copy.app"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/copy.app"
+
+      # Lets a pull request's app be tried on a Mac before the merge.
+      - name: Upload the DMG
+        if: startsWith(matrix.os, 'macos')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.os }}-dmg
+          path: target/macos/*.dmg
+          if-no-files-found: error
+          retention-days: 7

@@ -20,6 +20,7 @@ struct MainView: View {
                 .labelsHidden()
             }
         }
+        .toolbar(removing: .title)
         .onAppear { app.start() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             app.reload()
