@@ -14,7 +14,6 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
-import atlantafx.base.theme.CupertinoLight;
 import edu.self.w2k.config.AppTheme;
 import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
@@ -777,13 +776,20 @@ class MainFxmlLoadTest {
     }
 
     /**
-     * The row heights in {@code app.css} were measured against Modena, and Cupertino pads its cells
-     * more and sizes list rows at {@code 3em}: the drop-down clipped every language name in half, and
-     * log lines came out at more than double their height. Both are silent — no error, just a broken
-     * window — so the metrics are asserted rather than eyeballed.
+     * A drop-down row has a fixed height, while the text in it follows the theme's padding, the desktop's
+     * font size and the font of the system: Segoe UI needs 3px more than San Francisco at the same size. A
+     * row too short cuts the names off, and AtlantaFX's list rows make log lines more than double their
+     * height. Both are silent — no error, just a broken window — so the metrics are asserted rather than
+     * eyeballed.
      */
-    @Test
-    void should_keep_list_rows_compact_and_unclipped_under_the_cupertino_theme() throws Exception {
+    @ParameterizedTest
+    @CsvSource({
+            "JAVAFX, WINDOWS", "JAVAFX, GNOME", "JAVAFX, KDE",
+            "CUPERTINO, WINDOWS", "CUPERTINO, GNOME", "CUPERTINO, KDE",
+            "PRIMER, WINDOWS", "PRIMER, GNOME", "PRIMER, KDE",
+    })
+    void should_keep_list_rows_compact_and_unclipped_when_a_theme_is_applied(AppTheme theme, DesktopPlatform platform)
+            throws Exception {
         if (!toolkitReady) {
             abort("No JavaFX toolkit available");
         }
@@ -801,11 +807,11 @@ class MainFxmlLoadTest {
                 logView.set(new ListView<>(FXCollections.observableArrayList("12:00:00 INFO  - started")));
                 logView.get().getStyleClass().add("log-view");
 
-                Scene scene = new Scene(new VBox(combo.get(), logView.get()), 480, 320);
+                VBox content = new VBox(combo.get(), logView.get());
+                content.getStyleClass().add(platform.styleClass());
+                Scene scene = new Scene(content, 480, 320);
                 scene.getStylesheets().add(App.class.getResource(App.STYLESHEET).toExternalForm());
-                Application.setUserAgentStylesheet(new CupertinoLight().getUserAgentStylesheet());
-                scene.getStylesheets().add(
-                        SystemTheme.class.getResource(SystemTheme.STYLESHEET).toExternalForm());
+                SystemTheme.apply(scene, theme);
 
                 stage.set(new Stage());
                 stage.get().setScene(scene);

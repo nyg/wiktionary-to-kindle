@@ -20,6 +20,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.self.w2k.config.AppTheme;
 import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.Preferences;
@@ -183,6 +184,7 @@ class HelperServerTest {
         Path preferences = Preferences.defaults().withDumpsDir(dir).store(dir.resolve("preferences.properties"));
         Path french = Files.writeString(dir.resolve("raw-wiktextract-data-fr-2026-12-01.jsonl.gz"), "abc");
         Path greek = Files.writeString(dir.resolve("raw-wiktextract-data-el-2026-12-08.jsonl.gz"), "a");
+        ObjectMapper json = new ObjectMapper();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         HelperServer unit = new HelperServer(catalog, pipeline, preferences, new EventWriter(new PrintStream(out)));
 
@@ -194,9 +196,9 @@ class HelperServerTest {
         // Then
         assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("""
                 {"type":"dumps","id":7,"folder":"READABLE","dumps":[\
-                {"path":"%s","edition":"Greek (el)","generated":"2026-12-08","size":1},\
-                {"path":"%s","edition":"French (fr)","generated":"2026-12-01","size":3}]}
-                """.formatted(greek, french));
+                {"path":%s,"edition":"Greek (el)","generated":"2026-12-08","size":1},\
+                {"path":%s,"edition":"French (fr)","generated":"2026-12-01","size":3}]}
+                """.formatted(json.writeValueAsString(greek.toString()), json.writeValueAsString(french.toString())));
     }
 
     @Test
@@ -226,31 +228,33 @@ class HelperServerTest {
         Path preferences = Preferences.defaults().withDumpsDir(dumps).store(dir.resolve("preferences.properties"));
         Path french = Files.writeString(dumps.resolve("raw-wiktextract-data-fr-2026-12-01.jsonl.gz"), "abc");
         Path greek = Files.writeString(dumps.resolve("raw-wiktextract-data-el-2026-12-08.jsonl.gz"), "a");
+        ObjectMapper json = new ObjectMapper();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         HelperServer unit = new HelperServer(catalog, pipeline, preferences, new EventWriter(new PrintStream(out)));
 
         // When
         unit.serve(new StringReader("""
-                {"type":"deleteDumps","id":9,"paths":["%s","%s"]}
-                """.formatted(french, preferences)));
+                {"type":"deleteDumps","id":9,"paths":%s}
+                """.formatted(json.writeValueAsString(List.of(french.toString(), preferences.toString())))));
 
         // Then
         assertThat(french).doesNotExist();
         assertThat(preferences).exists();
         assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("""
                 {"type":"dumps","id":9,"folder":"READABLE","dumps":[\
-                {"path":"%s","edition":"Greek (el)","generated":"2026-12-08","size":1}]}
-                """.formatted(greek));
+                {"path":%s,"edition":"Greek (el)","generated":"2026-12-08","size":1}]}
+                """.formatted(json.writeValueAsString(greek.toString())));
     }
 
     @Test
     void should_send_the_preferences_when_requested() throws Exception {
         // Given
         Path preferences = Preferences.defaults()
-                                      .withDumpsDir(Path.of("/w2k/dumps"))
-                                      .withDictionariesDir(Path.of("/w2k/dictionaries"))
+                                      .withDumpsDir(dir.resolve("dumps"))
+                                      .withDictionariesDir(dir.resolve("dictionaries"))
                                       .withEntryLayout(EntryLayout.parse("definitions+examples,-,etymology"))
                                       .store(dir.resolve("preferences.properties"));
+        ObjectMapper json = new ObjectMapper();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         HelperServer unit = new HelperServer(catalog, pipeline, preferences, new EventWriter(new PrintStream(out)));
 
@@ -261,46 +265,55 @@ class HelperServerTest {
 
         // Then
         assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("""
-                {"type":"preferences","id":10,"dumpsDir":"/w2k/dumps","dictionariesDir":"/w2k/dictionaries",\
+                {"type":"preferences","id":10,"dumpsDir":%s,"dictionariesDir":%s,\
                 "defaultKindlingVersion":"%s","deleteIntermediateFiles":false,\
                 "entryLayout":{"parts":["definitions","-","etymology"],"examples":true},\
                 "entryLayoutSummary":"Definitions with examples, etymology"}
-                """.formatted(KindlingRelease.load().version()));
+                """.formatted(json.writeValueAsString(dir.resolve("dumps").toString()),
+                              json.writeValueAsString(dir.resolve("dictionaries").toString()),
+                              KindlingRelease.load().version()));
     }
 
     @Test
     void should_keep_the_theme_and_every_setting_not_named_when_saving_preferences() throws Exception {
         // Given
         Path preferences = Preferences.defaults()
-                                      .withDumpsDir(Path.of("/w2k/dumps"))
-                                      .withDictionariesDir(Path.of("/w2k/dictionaries"))
+                                      .withDumpsDir(dir.resolve("dumps"))
+                                      .withDictionariesDir(dir.resolve("dictionaries"))
                                       .withTheme(AppTheme.PRIMER)
                                       .withEntryLayout(EntryLayout.parse("definitions"))
                                       .store(dir.resolve("preferences.properties"));
+        Path kindlingCli = dir.resolve("kindling-cli");
+        Path elsewhere = dir.resolve("elsewhere");
+        ObjectMapper json = new ObjectMapper();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         HelperServer unit = new HelperServer(catalog, pipeline, preferences, new EventWriter(new PrintStream(out)));
 
         // When
         unit.serve(new StringReader("""
-                {"type":"savePreferences","id":11,"changes":{"kindlingCliPath":"/w2k/kindling-cli","kindlingVersion":" v0.28.0 "}}
-                {"type":"savePreferences","id":12,"changes":{"dictionariesDir":"/elsewhere","deleteIntermediateFiles":true}}
-                """));
+                {"type":"savePreferences","id":11,"changes":{"kindlingCliPath":%s,"kindlingVersion":" v0.28.0 "}}
+                {"type":"savePreferences","id":12,"changes":{"dictionariesDir":%s,"deleteIntermediateFiles":true}}
+                """.formatted(json.writeValueAsString(kindlingCli.toString()),
+                              json.writeValueAsString(elsewhere.toString()))));
 
         // Then
         assertThat(Preferences.load(preferences)).isEqualTo(Preferences.defaults()
-                .withDumpsDir(Path.of("/w2k/dumps"))
-                .withDictionariesDir(Path.of("/elsewhere"))
-                .withKindlingCliPath(Optional.of(Path.of("/w2k/kindling-cli")))
+                .withDumpsDir(dir.resolve("dumps"))
+                .withDictionariesDir(elsewhere)
+                .withKindlingCliPath(Optional.of(kindlingCli))
                 .withKindlingVersion(Optional.of("v0.28.0"))
                 .withTheme(AppTheme.PRIMER)
                 .withDeleteIntermediateFiles(true)
                 .withEntryLayout(EntryLayout.parse("definitions")));
         assertThat(out.toString(StandardCharsets.UTF_8)).hasLineCount(2).endsWith("""
-                {"type":"preferences","id":12,"dumpsDir":"/w2k/dumps","dictionariesDir":"/elsewhere",\
-                "kindlingCliPath":"/w2k/kindling-cli","kindlingVersion":"v0.28.0",\
+                {"type":"preferences","id":12,"dumpsDir":%s,"dictionariesDir":%s,\
+                "kindlingCliPath":%s,"kindlingVersion":"v0.28.0",\
                 "defaultKindlingVersion":"%s","deleteIntermediateFiles":true,\
                 "entryLayout":{"parts":["definitions"],"examples":false},"entryLayoutSummary":"Definitions"}
-                """.formatted(KindlingRelease.load().version()));
+                """.formatted(json.writeValueAsString(dir.resolve("dumps").toString()),
+                              json.writeValueAsString(elsewhere.toString()),
+                              json.writeValueAsString(kindlingCli.toString()),
+                              KindlingRelease.load().version()));
     }
 
     @Test
@@ -326,6 +339,7 @@ class HelperServerTest {
     void should_say_why_when_the_preferences_cannot_be_saved() throws Exception {
         // Given
         Path notAFolder = Files.createFile(dir.resolve("file"));
+        ObjectMapper json = new ObjectMapper();
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         HelperServer unit = new HelperServer(catalog, pipeline, notAFolder.resolve("preferences.properties"),
                                              new EventWriter(new PrintStream(out)));
@@ -336,8 +350,9 @@ class HelperServerTest {
                 """));
 
         // Then
-        assertThat(out.toString(StandardCharsets.UTF_8)).startsWith("""
-                {"type":"failed","id":14,"message":"FileAlreadyExistsException: %s""".formatted(notAFolder)).hasLineCount(1);
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("""
+                {"type":"failed","id":14,"message":%s}
+                """.formatted(json.writeValueAsString("FileAlreadyExistsException: " + notAFolder)));
     }
 
     @Test

@@ -246,7 +246,7 @@
 }
 
 .combo-box-popup .list-view {
-    -fx-fixed-cell-size: 24px;
+    -fx-fixed-cell-size: 30px;
 }
 
 .about {

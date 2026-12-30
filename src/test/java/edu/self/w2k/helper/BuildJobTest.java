@@ -35,11 +35,12 @@ class BuildJobTest {
     @Test
     void should_forward_progress_and_return_the_path_when_the_build_succeeds() throws Exception {
         // Given
+        Path mobi = Path.of("/data/w2k-dictionary-el-en.mobi");
         BuildJob unit = new BuildJob(new Request.Build(1, "en", "el"), pipeline, events);
         when(pipeline.run(any(), eq("en"), eq("el"), any(), any())).thenAnswer(invocation -> {
             ProgressListener progress = invocation.getArgument(3);
             progress.onProgress(ProgressListener.Stage.PARSE, 5, 10);
-            return Path.of("/data/w2k-dictionary-el-en.mobi");
+            return mobi;
         });
 
         // When
@@ -47,7 +48,7 @@ class BuildJobTest {
 
         // Then
         verify(events).send(new Event.Progress(1, ProgressListener.Stage.PARSE, 5, 10));
-        assertThat(result).isEqualTo(new Event.Finished(1, "/data/w2k-dictionary-el-en.mobi"));
+        assertThat(result).isEqualTo(new Event.Finished(1, mobi.toString()));
     }
 
     @Test

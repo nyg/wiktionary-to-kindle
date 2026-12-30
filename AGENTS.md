@@ -32,7 +32,7 @@ scripts/package.sh   # Windows and Linux: jlink + jpackage bundle → target/dis
 scripts/package-macos.sh   # macOS: native app and its DMG, needs Xcode → target/macos
 ```
 
-`MainFxmlLoadTest` needs a graphics toolkit and self-skips without one; CI runs the suite under `xvfb-run`.
+`MainFxmlLoadTest` needs a graphics toolkit and self-skips without one; CI runs the suite on Linux, under `xvfb-run`, and on Windows. Tests must pass on both: build paths from a `@TempDir` rather than from `/…`, and escape a path before putting it into JSON.
 
 The version comes from `${project.version}` via a filtered `application.properties`, read through `AppVersion`. Resource filtering is scoped to that one file: filtering all of `src/main/resources` corrupts `icon.png`.
 
