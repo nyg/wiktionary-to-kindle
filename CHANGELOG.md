@@ -1,6 +1,21 @@
 # Changelog
 
 
+## [2.5.1](https://github.com/nyg/wiktionary-to-kindle/compare/v2.5.0..v2.5.1) - 2026-12-30
+
+### 🐛 Bug Fixes
+
+- [`6c868d9`](https://github.com/nyg/wiktionary-to-kindle/commit/6c868d9d3c60f73ce2b3a702612c5462839c7164) *(gui)* Draw the log in a monospaced font ([#136](https://github.com/nyg/wiktionary-to-kindle/issues/136))
+- [`248da91`](https://github.com/nyg/wiktionary-to-kindle/commit/248da91ba31b55937cb3b0cd8e6a49ca6f87f6fc) *(gui)* Show drop-down names in full and run the tests on Windows ([#135](https://github.com/nyg/wiktionary-to-kindle/issues/135))
+
+### 🚜 Refactor
+
+- [`3a6ab7b`](https://github.com/nyg/wiktionary-to-kindle/commit/3a6ab7b11e5c99649b706ecc7e88471caea33c84) *(gui)* Remove the macOS look from the JavaFX app ([#134](https://github.com/nyg/wiktionary-to-kindle/issues/134))
+
+### 🧪 Testing
+
+- [`2e6947d`](https://github.com/nyg/wiktionary-to-kindle/commit/2e6947d8afd47d3179deaf5431c4e8affa45fe9c) *(gui)* Lay the drop-down out before reading its first row ([#137](https://github.com/nyg/wiktionary-to-kindle/issues/137))
+
 ## [2.5.0](https://github.com/nyg/wiktionary-to-kindle/compare/v2.4.1..v2.5.0) - 2026-12-30
 
 ### ⛰️  Features
