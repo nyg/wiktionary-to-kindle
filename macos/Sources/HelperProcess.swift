@@ -3,7 +3,7 @@ import Foundation
 /// The bundled Java helper: one JSON request per line in, one JSON event per line out.
 final class HelperProcess: Sendable {
     /// Finishes when the helper exits. Events arrive in batches, so a burst costs the window one update.
-    let events: AsyncStream<[HelperEvent]>
+    let messages: AsyncStream<[HelperMessage]>
 
     private let input: FileHandle
 
@@ -31,8 +31,8 @@ final class HelperProcess: Sendable {
         try process.run()
 
         let output = responses.fileHandleForReading
-        let (stream, continuation) = AsyncStream.makeStream(of: [HelperEvent].self)
-        events = stream
+        let (stream, continuation) = AsyncStream.makeStream(of: [HelperMessage].self)
+        messages = stream
         Thread.detachNewThread {
             Self.read(from: output, into: continuation)
         }
@@ -46,7 +46,7 @@ final class HelperProcess: Sendable {
 
     /// Splits on the newline byte alone: `AsyncBytes.lines` also breaks on U+2028 and U+0085, which
     /// JSON strings may hold unescaped.
-    private static func read(from output: FileHandle, into continuation: AsyncStream<[HelperEvent]>.Continuation) {
+    private static func read(from output: FileHandle, into continuation: AsyncStream<[HelperMessage]>.Continuation) {
         let decoder = JSONDecoder()
         var pending = Data()
         while true {
@@ -54,11 +54,11 @@ final class HelperProcess: Sendable {
             if chunk.isEmpty { break }
             pending.append(chunk)
             guard let lastNewline = pending.lastIndex(of: UInt8(ascii: "\n")) else { continue }
-            let events = pending[..<lastNewline]
+            let messages = pending[..<lastNewline]
                 .split(separator: UInt8(ascii: "\n"))
-                .compactMap { try? decoder.decode(HelperEvent.self, from: Data($0)) }
+                .compactMap { try? decoder.decode(HelperMessage.self, from: Data($0)) }
             pending = Data(pending[pending.index(after: lastNewline)...])
-            continuation.yield(events)
+            continuation.yield(messages)
         }
         continuation.finish()
     }

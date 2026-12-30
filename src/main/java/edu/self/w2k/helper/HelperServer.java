@@ -3,18 +3,22 @@ package edu.self.w2k.helper;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.Reader;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Supplier;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.ObjectReader;
+import edu.self.w2k.config.EntryLayout;
 import edu.self.w2k.config.LanguageCatalog;
 import edu.self.w2k.config.LanguageCatalog.Language;
 import edu.self.w2k.config.Preferences;
+import edu.self.w2k.dump.DumpCatalog;
+import edu.self.w2k.dump.DumpFile;
 import edu.self.w2k.kaikki.KaikkiCatalog;
 import edu.self.w2k.kaikki.LanguageCodeResolver;
 import edu.self.w2k.pipeline.DictionaryPipeline;
@@ -34,7 +38,7 @@ class HelperServer {
 
     private final KaikkiCatalog catalog;
     private final DictionaryPipeline pipeline;
-    private final Supplier<Preferences> preferences;
+    private final Path preferencesFile;
     private final EventWriter events;
 
     private final AtomicReference<BuildJob> running = new AtomicReference<>();
@@ -66,12 +70,57 @@ class HelperServer {
         }
         switch (request) {
             case Request.Editions(long id) ->
-                    executor.execute(() -> events.send(new Event.Languages(id, editions())));
+                    executor.execute(() -> answer(id, () -> new Event.Languages(id, editions())));
             case Request.WordLanguages(long id, String edition) ->
-                    executor.execute(() -> events.send(new Event.Languages(id, wordLanguages(edition))));
+                    executor.execute(() -> answer(id, () -> new Event.Languages(id, wordLanguages(edition))));
             case Request.Build build -> startBuild(build, executor);
             case Request.Cancel() -> cancelBuild();
+            // The rest only reads and writes local files, and on this thread it does so in the order requested.
+            case Request.Dumps(long id) -> answer(id, () -> Event.Dumps.of(id, dumpCatalog()));
+            case Request.DeleteDumps(long id, List<String> paths) -> answer(id, () -> deleteDumps(id, paths));
+            case Request.ReadPreferences(long id) -> answer(id, () -> Event.CurrentPreferences.of(id, preferences()));
+            case Request.SavePreferences(long id, Request.Changes changes) ->
+                    answer(id, () -> savePreferences(id, changes));
+            case Request.ShowEntryLayout(long id, EntryLayout layout) ->
+                    answer(id, () -> Event.ShownEntryLayout.of(id, layout));
         }
+    }
+
+    private void answer(long id, Callable<Event> work) {
+        Event event;
+        try {
+            event = work.call();
+        }
+        catch (Exception e) {
+            log.error("Request failed: {}", e.toString(), e);
+            event = Event.Failed.of(id, e);
+        }
+        events.send(event);
+    }
+
+    private Preferences preferences() {
+        return Preferences.load(preferencesFile);
+    }
+
+    private Event savePreferences(long id, Request.Changes changes) throws IOException {
+        Preferences updated = changes.applyTo(preferences());
+        updated.store(preferencesFile);
+        return Event.CurrentPreferences.of(id, updated);
+    }
+
+    private DumpCatalog dumpCatalog() {
+        return new DumpCatalog(preferences().dumpsDir());
+    }
+
+    /** Deletes only what the dumps folder lists as a dump, whatever the request names. */
+    private Event deleteDumps(long id, List<String> paths) throws IOException {
+        DumpCatalog dumps = dumpCatalog();
+        for (DumpFile dump : dumps.list()) {
+            if (paths.contains(dump.path().toString())) {
+                dumps.delete(dump);
+            }
+        }
+        return Event.Dumps.of(id, dumps);
     }
 
     private List<Event.LanguageItem> editions() {
@@ -93,7 +142,7 @@ class HelperServer {
             return;
         }
         executor.execute(() -> {
-            Event outcome = job.run(preferences);
+            Event outcome = job.run(this::preferences);
             running.set(null);
             events.send(outcome);
         });

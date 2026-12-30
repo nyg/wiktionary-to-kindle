@@ -1,4 +1,4 @@
-package edu.self.w2k.gui;
+package edu.self.w2k.logging;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

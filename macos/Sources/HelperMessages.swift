@@ -11,7 +11,7 @@ struct Language: Decodable, Hashable, Identifiable {
     var label: String { "\(name) (\(code))" }
 }
 
-struct BuildProgress: Equatable {
+struct BuildProgress: Equatable, Decodable {
     enum Stage: String, Decodable {
         case download = "DOWNLOAD"
         case parse = "PARSE"
@@ -45,63 +45,216 @@ struct BuildProgress: Equatable {
     }
 }
 
+struct Dump: Decodable, Identifiable {
+    let path: String
+    let edition: String
+    let generated: String
+    let size: Int64
+
+    var id: String { path }
+
+    var url: URL { URL(filePath: path) }
+
+    /// The date alone, which has to be read and shown in one time zone or it can shift by a day.
+    var date: String {
+        guard let day = try? Date(generated, strategy: .iso8601.year().month().day()) else { return generated }
+        var style = Date.FormatStyle(date: .abbreviated, time: .omitted)
+        style.timeZone = .gmt
+        return day.formatted(style)
+    }
+
+    var sizeLabel: String { size < 0 ? "—" : size.formatted(.byteCount(style: .file)) }
+}
+
+struct DumpList: Decodable {
+    enum Folder: String, Decodable {
+        case readable = "READABLE"
+        case missing = "MISSING"
+        case unreadable = "UNREADABLE"
+    }
+
+    let folder: Folder
+    let dumps: [Dump]
+}
+
+struct EntryLayout: Codable, Equatable {
+    let parts: [String]
+    let examples: Bool
+}
+
+struct LayoutRow: Decodable, Identifiable {
+    private enum CodingKeys: String, CodingKey {
+        case part, label, shown, optional
+    }
+
+    let id = UUID()
+    let part: String
+    let label: String
+    var shown: Bool
+    let optional: Bool
+
+    var isBlankLine: Bool { part == "-" }
+
+    var isDefinitions: Bool { part == "definitions" }
+
+    static func blankLine() -> Self {
+        Self(part: "-", label: "Blank line", shown: true, optional: false)
+    }
+}
+
+struct EditableEntryLayout: Decodable {
+    let rows: [LayoutRow]
+    let examples: Bool
+    let preview: [EntryBlock]
+}
+
+enum EntryBlock: Decodable, Sendable {
+    struct Run: Decodable {
+        let text: String
+        let italic: Bool
+        let bold: Bool
+    }
+
+    case line([Run])
+    case item(marker: String, blocks: [EntryBlock])
+
+    private enum CodingKeys: String, CodingKey {
+        case runs, marker, blocks
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        if let runs = try values.decodeIfPresent([Run].self, forKey: .runs) {
+            self = .line(runs)
+        } else {
+            self = .item(marker: try values.decode(String.self, forKey: .marker),
+                         blocks: try values.decode([EntryBlock].self, forKey: .blocks))
+        }
+    }
+}
+
+struct Preferences: Decodable {
+    private(set) var dumpsDir: String
+    private(set) var dictionariesDir: String
+    private(set) var kindlingCliPath: String?
+    private(set) var kindlingVersion: String?
+    let defaultKindlingVersion: String
+    private(set) var deleteIntermediateFiles: Bool
+    private(set) var entryLayout: EntryLayout
+    let entryLayoutSummary: String
+
+    /// Names only the settings to change. An empty kindling-cli path or version goes back to the default.
+    struct Changes: Encodable {
+        var dumpsDir: String?
+        var dictionariesDir: String?
+        var kindlingCliPath: String?
+        var kindlingVersion: String?
+        var deleteIntermediateFiles: Bool?
+        var entryLayout: EntryLayout?
+    }
+
+    mutating func apply(_ changes: Changes) {
+        dumpsDir = changes.dumpsDir ?? dumpsDir
+        dictionariesDir = changes.dictionariesDir ?? dictionariesDir
+        if let path = changes.kindlingCliPath { kindlingCliPath = path.isEmpty ? nil : path }
+        if let version = changes.kindlingVersion { kindlingVersion = version.isEmpty ? nil : version }
+        deleteIntermediateFiles = changes.deleteIntermediateFiles ?? deleteIntermediateFiles
+        entryLayout = changes.entryLayout ?? entryLayout
+    }
+}
+
 struct HelperRequest: Encodable {
     let type: String
     var id: Int?
     var edition: String?
     var wordLanguage: String?
+    var paths: [String]?
+    var changes: Preferences.Changes?
+    var layout: EntryLayout?
 
-    static func editions(id: Int) -> Self {
-        Self(type: "editions", id: id)
+    /// Requests about the same thing share a topic: only the latest of them is still worth an answer.
+    var topic: String {
+        switch type {
+        case "deleteDumps": "dumps"
+        case "savePreferences": "preferences"
+        default: type
+        }
     }
 
-    static func wordLanguages(id: Int, edition: String) -> Self {
-        Self(type: "wordLanguages", id: id, edition: edition)
+    static let editions = Self(type: "editions")
+
+    static func wordLanguages(edition: String) -> Self {
+        Self(type: "wordLanguages", edition: edition)
     }
 
-    static func build(id: Int, edition: String, wordLanguage: String) -> Self {
-        Self(type: "build", id: id, edition: edition, wordLanguage: wordLanguage)
+    static func build(edition: String, wordLanguage: String) -> Self {
+        Self(type: "build", edition: edition, wordLanguage: wordLanguage)
     }
 
     static let cancel = Self(type: "cancel")
+
+    static let dumps = Self(type: "dumps")
+
+    static func deleteDumps(paths: [String]) -> Self {
+        Self(type: "deleteDumps", paths: paths)
+    }
+
+    static let preferences = Self(type: "preferences")
+
+    static func savePreferences(_ changes: Preferences.Changes) -> Self {
+        Self(type: "savePreferences", changes: changes)
+    }
+
+    static func entryLayout(_ layout: EntryLayout?) -> Self {
+        Self(type: "entryLayout", layout: layout)
+    }
+}
+
+struct HelperMessage: Decodable {
+    let id: Int?
+    let event: HelperEvent
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+    }
+
+    init(from decoder: Decoder) throws {
+        id = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Int.self, forKey: .id)
+        event = try HelperEvent(from: decoder)
+    }
 }
 
 enum HelperEvent: Decodable {
-    case languages(id: Int, languages: [Language])
-    case progress(id: Int, progress: BuildProgress)
-    case log(line: String)
-    case finished(id: Int, path: String)
-    case failed(id: Int, message: String)
-    case cancelled(id: Int)
+    case languages([Language])
+    case progress(BuildProgress)
+    case log(String)
+    case finished(path: String)
+    case failed(String)
+    case cancelled
+    case dumps(DumpList)
+    case preferences(Preferences)
+    case entryLayout(EditableEntryLayout)
 
     private enum Kind: String, Decodable {
-        case languages, progress, log, finished, failed, cancelled
+        case languages, progress, log, finished, failed, cancelled, dumps, preferences, entryLayout
     }
 
     private enum CodingKeys: String, CodingKey {
-        case type, id, languages, stage, done, total, line, path, message
+        case type, languages, line, path, message
     }
 
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        func id() throws -> Int { try values.decode(Int.self, forKey: .id) }
-
         switch try values.decode(Kind.self, forKey: .type) {
-        case .languages:
-            self = .languages(id: try id(), languages: try values.decode([Language].self, forKey: .languages))
-        case .progress:
-            self = .progress(id: try id(), progress: BuildProgress(
-                stage: try values.decode(BuildProgress.Stage.self, forKey: .stage),
-                done: try values.decode(Int64.self, forKey: .done),
-                total: try values.decode(Int64.self, forKey: .total)))
-        case .log:
-            self = .log(line: try values.decode(String.self, forKey: .line))
-        case .finished:
-            self = .finished(id: try id(), path: try values.decode(String.self, forKey: .path))
-        case .failed:
-            self = .failed(id: try id(), message: try values.decode(String.self, forKey: .message))
-        case .cancelled:
-            self = .cancelled(id: try id())
+        case .languages: self = .languages(try values.decode([Language].self, forKey: .languages))
+        case .progress: self = .progress(try BuildProgress(from: decoder))
+        case .log: self = .log(try values.decode(String.self, forKey: .line))
+        case .finished: self = .finished(path: try values.decode(String.self, forKey: .path))
+        case .failed: self = .failed(try values.decode(String.self, forKey: .message))
+        case .cancelled: self = .cancelled
+        case .dumps: self = .dumps(try DumpList(from: decoder))
+        case .preferences: self = .preferences(try Preferences(from: decoder))
+        case .entryLayout: self = .entryLayout(try EditableEntryLayout(from: decoder))
         }
     }
 }

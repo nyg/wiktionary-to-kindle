@@ -2,7 +2,6 @@ package edu.self.w2k.gui;
 
 import java.awt.Desktop;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -547,15 +546,13 @@ public class MainController {
     }
 
     static String dumpsPlaceholder(Path dumpsDir) {
-        if (Files.notExists(dumpsDir)) {
-            return "No dumps yet. The folder is created on the first download:%n%s".formatted(dumpsDir);
-        }
-        if (!Files.isReadable(dumpsDir)) {
-            return ("%s cannot be read.%nOn macOS, Documents is protected: grant access under System "
+        return switch (new DumpCatalog(dumpsDir).folderState()) {
+            case MISSING -> "No dumps yet. The folder is created on the first download:%n%s".formatted(dumpsDir);
+            case UNREADABLE -> ("%s cannot be read.%nOn macOS, Documents is protected: grant access under System "
                     + "Settings > Privacy & Security > Files and Folders, or choose another folder in "
                     + "Preferences.").formatted(dumpsDir);
-        }
-        return "No dumps downloaded yet.";
+            case READABLE -> "No dumps downloaded yet.";
+        };
     }
 
     private DumpCatalog catalog() {

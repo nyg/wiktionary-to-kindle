@@ -60,6 +60,17 @@ class EntryLayoutTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', textBlock = """
+            full                                          | Everything
+            definitions                                   | Definitions
+            etymology,-,definitions+examples,-,synonyms   | Etymology, definitions with examples, synonyms and antonyms
+            """)
+    void should_sum_up_the_parts_in_their_own_order(String text, String summary) {
+        // When / Then
+        assertThat(EntryLayout.parse(text).summary()).isEqualTo(summary);
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
             definitions,etimology             | 'etimology' is not one of part-of-speech, pronunciation, definitions, definitions+examples, etymology, synonyms, forms, -
             definitions,                      | '' is not one of
             definitions,full                  | 'full' is not one of

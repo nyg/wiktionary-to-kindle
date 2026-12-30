@@ -1,6 +1,7 @@
 package edu.self.w2k.dump;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -199,6 +200,23 @@ class DumpCatalogTest {
 
         // When / Then
         assertThat(unit.delete(ghost)).isFalse();
+    }
+
+    @Test
+    void should_tell_a_missing_folder_from_one_that_can_be_read_when_it_is_empty() {
+        // When / Then
+        assertThat(unit.folderState()).isEqualTo(DumpCatalog.FolderState.READABLE);
+        assertThat(new DumpCatalog(tmp.resolve("absent")).folderState()).isEqualTo(DumpCatalog.FolderState.MISSING);
+    }
+
+    @Test
+    void should_say_that_the_folder_is_unreadable_when_access_is_denied() throws Exception {
+        // Given
+        Path denied = Files.createDirectory(tmp.resolve("denied"));
+        assumeTrue(denied.toFile().setReadable(false) && !Files.isReadable(denied));
+
+        // When / Then
+        assertThat(new DumpCatalog(denied).folderState()).isEqualTo(DumpCatalog.FolderState.UNREADABLE);
     }
 
     private Path dump(String lang, String date) throws Exception {

@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct BuildView: View {
+    let app: AppModel
     @Bindable var model: BuildModel
 
-    @State private var showsLog = false
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,12 +24,26 @@ struct BuildView: View {
                             .disabled(model.wordLanguages.isEmpty)
                     }
 
+                    LabeledContent("Entry layout") {
+                        HStack {
+                            Text(layoutSummary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                                .frame(maxWidth: 260, alignment: .trailing)
+                                .help(layoutSummary)
+                            Button("Customize…") {
+                                app.settingsPage = .entryLayout
+                                openSettings()
+                            }
+                        }
+                    }
+
                     LabeledContent("Dictionary title", value: model.title ?? "—")
                 }
                 .disabled(model.isRunning)
 
                 Section {
-                    DisclosureGroup("Log", isExpanded: $showsLog) {
+                    DisclosureGroup("Log", isExpanded: $model.showsLog) {
                         LogView(console: model.console)
                             .frame(height: 220)
                     }
@@ -41,11 +56,9 @@ struct BuildView: View {
             Divider()
             footer
         }
-        .onAppear { model.loadEditions() }
-        .onChange(of: model.phase) { _, phase in
-            if case .failed = phase { showsLog = true }
-        }
     }
+
+    private var layoutSummary: String { app.settings.preferences?.entryLayoutSummary ?? "" }
 
     private var wordLanguagePlaceholder: String {
         if model.edition == nil { return "Choose an edition first" }

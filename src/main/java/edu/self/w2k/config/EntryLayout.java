@@ -3,6 +3,7 @@ package edu.self.w2k.config;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -71,6 +72,21 @@ public record EntryLayout(List<EntryPart> parts, boolean examples) {
         return parts.stream()
                     .map(part -> part == EntryPart.DEFINITIONS && examples ? DEFINITIONS_WITH_EXAMPLES : part.key())
                     .collect(Collectors.joining(SEPARATOR));
+    }
+
+    /** The parts shown, in a sentence short enough for a form. */
+    public String summary() {
+        if (equals(FULL)) {
+            return "Everything";
+        }
+        String shown = parts.stream()
+                            .filter(part -> part != EntryPart.BLANK_LINE)
+                            .map(part -> part == EntryPart.DEFINITIONS && examples
+                                    ? part.label() + " with examples"
+                                    : part.label())
+                            .collect(Collectors.joining(", "))
+                            .toLowerCase(Locale.ROOT);
+        return Character.toUpperCase(shown.charAt(0)) + shown.substring(1);
     }
 
     private static List<String> keys() {

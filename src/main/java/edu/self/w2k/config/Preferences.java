@@ -40,13 +40,14 @@ import lombok.extern.slf4j.Slf4j;
  * @param entryLayout              what an entry shows, and in which order
  */
 @Slf4j
+@With
 public record Preferences(Path dumpsDir,
                           Path dictionariesDir,
                           Optional<Path> kindlingCliPath,
                           Optional<String> kindlingVersion,
                           AppTheme theme,
                           boolean deleteIntermediateFiles,
-                          @With EntryLayout entryLayout) {
+                          EntryLayout entryLayout) {
 
     public Preferences {
         dumpsDir = absolute(dumpsDir);

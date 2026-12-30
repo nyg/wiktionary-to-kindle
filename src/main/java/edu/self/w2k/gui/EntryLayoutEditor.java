@@ -1,9 +1,9 @@
 package edu.self.w2k.gui;
 
-import java.util.Arrays;
 import java.util.List;
 
 import edu.self.w2k.config.EntryLayout;
+import edu.self.w2k.config.EntryLayoutRow;
 import edu.self.w2k.config.EntryPart;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -13,25 +13,12 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 /**
- * The rows behind {@link EntryLayoutDialog}. Unlike an {@link EntryLayout} they also hold the parts
- * left out, so that switching one off and on again brings it back where it was. Depends on
+ * The rows behind {@link EntryLayoutDialog}, and the layout they make up. Depends on
  * {@code javafx.base} only, like {@link MainViewModel}, to be testable without a toolkit.
  */
 final class EntryLayoutEditor {
 
-    record Row(EntryPart part, boolean shown) {
-
-        boolean isBlankLine() {
-            return part == EntryPart.BLANK_LINE;
-        }
-
-        /** Definitions cannot be left out, and a blank line is removed instead. */
-        boolean isOptional() {
-            return part != EntryPart.DEFINITIONS && !isBlankLine();
-        }
-    }
-
-    private final ObservableList<Row> rows = FXCollections.observableArrayList();
+    private final ObservableList<EntryLayoutRow> rows = FXCollections.observableArrayList();
     private final BooleanProperty examples = new SimpleBooleanProperty();
     private final ReadOnlyObjectWrapper<EntryLayout> layout = new ReadOnlyObjectWrapper<>();
 
@@ -40,7 +27,7 @@ final class EntryLayoutEditor {
         examples.addListener((_, _, _) -> update());
     }
 
-    ObservableList<Row> rows() {
+    ObservableList<EntryLayoutRow> rows() {
         return rows;
     }
 
@@ -53,10 +40,7 @@ final class EntryLayoutEditor {
     }
 
     void load(EntryLayout source) {
-        rows.setAll(source.parts().stream().map(part -> new Row(part, true)).toList());
-        Arrays.stream(EntryPart.values())
-              .filter(part -> part != EntryPart.BLANK_LINE && !source.parts().contains(part))
-              .forEach(part -> rows.add(new Row(part, false)));
+        rows.setAll(EntryLayoutRow.of(source));
         examples.set(source.examples());
         update();
     }
@@ -67,13 +51,13 @@ final class EntryLayoutEditor {
     }
 
     void show(int index, boolean shown) {
-        rows.set(index, new Row(rows.get(index).part(), shown));
+        rows.set(index, new EntryLayoutRow(rows.get(index).part(), shown));
         update();
     }
 
     /** @return the index of the new row, right below {@code index} */
     int addBlankLineBelow(int index) {
-        rows.add(index + 1, new Row(EntryPart.BLANK_LINE, true));
+        rows.add(index + 1, new EntryLayoutRow(EntryPart.BLANK_LINE, true));
         update();
         return index + 1;
     }
@@ -84,7 +68,7 @@ final class EntryLayoutEditor {
     }
 
     private void update() {
-        List<EntryPart> shown = rows.stream().filter(Row::shown).map(Row::part).toList();
+        List<EntryPart> shown = rows.stream().filter(EntryLayoutRow::shown).map(EntryLayoutRow::part).toList();
         layout.set(new EntryLayout(shown, examples.get()));
     }
 }
