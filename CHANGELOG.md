@@ -1,6 +1,18 @@
 # Changelog
 
 
+## [2.5.0](https://github.com/nyg/wiktionary-to-kindle/compare/v2.4.1..v2.5.0) - 2026-12-30
+
+### ⛰️  Features
+
+- [`83936ad`](https://github.com/nyg/wiktionary-to-kindle/commit/83936ad01c03b494fce7547e90bfa142b04cf9d7) *(macos)* Release the native app for Apple Silicon and Intel ([#133](https://github.com/nyg/wiktionary-to-kindle/issues/133))
+- [`ec675c3`](https://github.com/nyg/wiktionary-to-kindle/commit/ec675c3b82ffdfbcc74a5ecc66ad4a8626d808da) *(macos)* Add the dumps page, settings and entry layout editor ([#132](https://github.com/nyg/wiktionary-to-kindle/issues/132))
+- [`139f7bb`](https://github.com/nyg/wiktionary-to-kindle/commit/139f7bba1f9cb6da3ebc8d0a14ff8b93cd1a24a8) *(macos)* Add an unreleased SwiftUI app with a Build page ([#131](https://github.com/nyg/wiktionary-to-kindle/issues/131))
+
+### 📚 Documentation
+
+- [`6cc0643`](https://github.com/nyg/wiktionary-to-kindle/commit/6cc06432ff9bcce231df194ec93aa601cb210db5) *(readme)* Refresh the macOS screenshot ([#130](https://github.com/nyg/wiktionary-to-kindle/issues/130))
+
 ## [2.4.1](https://github.com/nyg/wiktionary-to-kindle/compare/v2.4.0..v2.4.1) - 2026-12-26
 
 ### 🐛 Bug Fixes
