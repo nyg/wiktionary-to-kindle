@@ -40,6 +40,8 @@ The desktop app is the recommended way to run this — it bundles its own Java r
 brew install --cask nyg/tap/wiktionary-to-kindle
 ```
 
+Needs macOS 15 or later, on Apple Silicon or Intel.
+
 ### Windows
 
 ```powershell
@@ -74,14 +76,15 @@ Grab the [latest release](https://github.com/nyg/wiktionary-to-kindle/releases/l
 
 | File | For |
 |------|-----|
-| `wiktionary-to-kindle-<version>-macos-arm64.dmg` | macOS (Apple Silicon) |
+| `wiktionary-to-kindle-<version>-macos-arm64.dmg` | macOS 15 or later (Apple Silicon) |
+| `wiktionary-to-kindle-<version>-macos-x64.dmg` | macOS 15 or later (Intel) |
 | `wiktionary-to-kindle-<version>-windows-x64.exe` | Windows — per-user installer, no admin rights |
 | `wiktionary-to-kindle-<version>-windows-x64-scoop.zip` | Windows, no install — what Scoop consumes; extract it and run `Wiktionary to Kindle.exe` in place |
 | `wiktionary-to-kindle-<version>-linux-x64.deb` | Debian, Ubuntu and derivatives |
 | `wiktionary-to-kindle-<version>-linux-x64.rpm` | Fedora, RHEL, openSUSE and derivatives |
 | `wiktionary-to-kindle-<version>.jar` | Any other distribution, or scripted use anywhere. Needs Java 25 |
 
-The app is ad-hoc signed but **not notarized**, so macOS quarantines the DMG download and blocks the first launch — you may see *"is damaged"* or *"Apple could not verify…"*, which both mean the same thing and do not mean the app is corrupted. Homebrew handles this for you. If you installed the DMG by hand, clear the flag once:
+Open the DMG and drag the app onto **Applications**. The app is ad-hoc signed but **not notarized**, so macOS quarantines the DMG download and blocks the first launch — you may see *"is damaged"* or *"Apple could not verify…"*, which both mean the same thing and do not mean the app is corrupted. Homebrew handles this for you. If you installed the DMG by hand, clear the flag once:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/Wiktionary to Kindle.app"
@@ -135,7 +138,7 @@ Once the `.mobi` is on the device, set it as the default dictionary for its lang
 
 macOS included, these follow the [XDG Base Directory specification](https://specifications.freedesktop.org/basedir-spec/latest/) and honour `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`. Dumps and dictionaries deliberately sit in your documents folder instead — they are multi-gigabyte and the `.mobi` has to be found and copied to a Kindle, so both belong somewhere a file manager shows by default. That folder is still resolved the XDG way, via `XDG_DOCUMENTS_DIR`.
 
-Settings also lets you delete the build leftovers as soon as a dictionary is built, point at a pre-installed `kindling-cli`, or pin a specific version. Maximum heap is shown there but cannot be changed: it is fixed when the app starts, and the bundle sizes it at 75% of your machine's RAM.
+Settings also lets you delete the build leftovers as soon as a dictionary is built, point at a pre-installed `kindling-cli`, or pin a specific version. The app may use up to 75% of your machine's RAM, which cannot be changed.
 
 ## Command line
 
@@ -212,18 +215,19 @@ Requires Java 25 and [Apache Maven](https://maven.apache.org).
 
 ```sh
 mvn package        # runs tests, produces target/wiktionary-to-kindle-<version>.jar
-mvn javafx:run     # runs the desktop app
+mvn javafx:run     # runs the desktop app of Windows and Linux
 ```
 
 To build a native bundle for the host platform:
 
 ```sh
-scripts/package.sh          # defaults per platform
-scripts/package.sh deb rpm  # or name the types: dmg, app-image, exe, msi, deb, rpm
+scripts/package.sh          # Windows and Linux, defaults per platform
+scripts/package.sh deb rpm  # or name the types: app-image, exe, msi, deb, rpm
+scripts/package-macos.sh    # macOS: the app and its DMG, needs Xcode 26 or later
 ```
 
-It jlinks a trimmed runtime, verifies it — TLS, locale data, the JavaFX modules and `ImageIO` all have to resolve inside the fresh image, and packaging fails if any of them do not — then runs `jpackage` once per type named. Output lands in `target/dist`. Packages can only be built for the platform you are on, and the Windows `exe` additionally needs the WiX Toolset on the `PATH`.
+`package.sh` jlinks a trimmed runtime, verifies it — TLS, locale data, the JavaFX modules and `ImageIO` all have to resolve inside the fresh image, and packaging fails if any of them do not — then runs `jpackage` once per type named. Output lands in `target/dist`. `package-macos.sh` links and verifies its runtime the same way, compiles the SwiftUI app in [`macos/`](macos/) and puts both in a DMG in `target/macos`. Packages can only be built for the platform you are on, and the Windows `exe` additionally needs the WiX Toolset on the `PATH`.
 
-The release workflow ships the macOS `dmg`, the Windows `exe` and Scoop `app-image`, and the Linux `deb` and `rpm`. Per-PR CI only exercises the `dmg` and the `app-image`, so a regression in the other three surfaces when a release is cut rather than in review.
+The release workflow ships the macOS DMGs, the Windows `exe` and Scoop `app-image`, and the Linux `deb` and `rpm`. Per-PR CI only exercises the DMGs and the `app-image`, so a regression in the other three surfaces when a release is cut rather than in review.
 
-The shaded JAR deliberately excludes JavaFX so it stays cross-platform: JavaFX resolves to native, platform-specific artifacts, and the desktop app gets them from its bundled runtime instead.
+The shaded JAR deliberately excludes JavaFX so it stays cross-platform: JavaFX resolves to native, platform-specific artifacts, and the desktop app of Windows and Linux gets them from its bundled runtime instead.

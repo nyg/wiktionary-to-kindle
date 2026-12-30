@@ -1,6 +1,6 @@
 # Native macOS app
 
-A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as a separate process. It does what the JavaFX app does, but is not released yet: the released macOS app is still the JavaFX one.
+A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as a separate process. It is the macOS app CI builds and a release ships, for macOS 15 and later, on Apple Silicon and Intel. Windows and Linux get the JavaFX one.
 
 ## Two processes
 
@@ -40,12 +40,14 @@ Any of them can answer `failed` instead.
 
 ## Building
 
-`scripts/package-macos.sh` calls `swiftc` directly; there is no Xcode project or Swift package.
+`scripts/package-macos.sh` calls `swiftc` directly; there is no Xcode project or Swift package. It builds the app and its DMG, `target/macos/wiktionary-to-kindle-<version>-macos-<arm64|x64>.dmg`.
 
 - **It needs Xcode, not only the command line tools.** SwiftUI's `@State` is a macro whose plugin ships with Xcode. The script falls back to `/Applications/Xcode.app` when `xcode-select` points at the command line tools.
-- **The SDK decides the look.** macOS reads the SDK version stamped in the launcher binary, so only a build against the macOS 26 SDK or later gets the current controls.
-- **The bundle identifier ends in `.prototype`** so that the app can sit beside the released one.
-- **The module list repeats `scripts/package.sh`** without JavaFX. A module added to one belongs in the other.
+- **The SDK decides the look.** macOS reads the SDK version stamped in the launcher binary, so only a build against the macOS 26 SDK or later gets the current controls. An older SDK compiles without an error, so the script refuses it.
+- **It builds for the processor it runs on**, app and Java runtime alike. On Apple Silicon, `JAVA_HOME=<Intel JDK> arch -x86_64 /bin/bash scripts/package-macos.sh` builds the Intel app under Rosetta.
+- **The bundle identifier is the one the JavaFX app had**, and so is the app's name, so an upgrade replaces the old app.
+- **The module list repeats `scripts/package.sh`** without JavaFX. A module added to one belongs in the other. Both scripts run `RuntimeProbe.java` inside the image they have linked, see [`packaging.md`](packaging.md).
+- **The DMG is made without attaching it**, with `hdiutil makehybrid` and `convert`. `hdiutil create` attaches the image while it fills it, which fails on CI runners now and then ("Resource busy") and is not allowed in a sandbox.
 
 ## Conventions
 
