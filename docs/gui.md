@@ -11,7 +11,7 @@ What the `edu.self.w2k.gui` package relies on that the code alone does not say. 
 - `PipelineService` / `PipelineTask` — threading and cancellation
 - `ComboBoxFilter`, `LanguageConverter`, `WordLanguageConverter` — the language pickers
 - `DesktopPlatform`, `AppMenus`, `SystemTheme` — per-desktop conventions and theming
-- `UiLogAppender`, `LogClipboard`, `LogFile` — the log console and the log file
+- `UiLogAppender`, `LogClipboard` — the log console
 - `EntryLayoutDialog`, `EntryLayoutEditor`, `EntryPreview` — the entry layout
 - `PreferencesDialog`, `AboutDialog`, `ProgressSnapshot`, `ByteSizes`
 
@@ -34,9 +34,9 @@ Cell values are wired with explicit accessor lambdas. `PropertyValueFactory` int
 
 The "Entry layout" row sits on the Build page rather than in Settings, because it shapes the dictionary about to be built. It is a preference all the same: `MainController.useEntryLayout` saves it as soon as the dialog closes, so the CLI sees it. `PreferencesDialog` does not show it and has to hand it back unchanged. A test that saves preferences passes its own file to the package-private `MainController` constructor, or it would overwrite the developer's.
 
-- **`EntryLayoutEditor`** holds the rows and the resulting `EntryLayout`, on `javafx.base` only. Its rows include the parts left out, so a part switched off and on again returns to its place.
+- **`EntryLayoutEditor`** holds the rows and the resulting `EntryLayout`, on `javafx.base` only. Its rows, `config.EntryLayoutRow`, include the parts left out, so a part switched off and on again returns to its place.
 - **Rows are dragged with plain mouse events**, not JavaFX drag and drop, so they reorder live under the pointer. JavaFX delivers a whole drag to the node it started on, so `EntryLayoutDialog.rowUnder` reads the row from the event's pick result. The part's name is a `Label` beside a bare check box because a check box consumes the press, and a row could not be dragged by its name.
-- **`EntryPreview`** runs the real `HtmlDefinitionRenderer` on a sample entry and lays its HTML out as text, so it cannot drift from what the dictionary holds. It knows only the tags the renderer emits (`div`, `ol`, `ul`, `li`, `i`, `b`, `br`): a new one has to be added there too. It is black on white in every theme, as on the device.
+- **`EntryPreview`** draws `render.SampleEntry`, which the native macOS app previews too. `SampleEntry` runs the real `HtmlDefinitionRenderer` on a sample entry and breaks its HTML down into `EntryBlock`s, so the preview cannot drift from what the dictionary holds. It knows only the tags the renderer emits (`div`, `ol`, `ul`, `li`, `i`, `b`, `br`): a new one has to be added there too. The preview is black on white in every theme, as on the device.
 
 ## Themes
 
@@ -85,6 +85,6 @@ Every per-desktop decision is read from `DesktopPlatform` (`MACOS`, `WINDOWS`, `
 
 The GUI adds `UiLogAppender` and a file appender programmatically; `logback.xml` stays CLI-only.
 
-- **`LogFile.install`** is a `RollingFileAppender` rolling daily: active file `app.log`, each day's predecessor compressed beside it as `app-{YYYY-MM-DD}.log.gz`, `maxHistory` 14 days, `totalSizeCap` 200 MB. It appends, so a crash reproduced on a second run keeps the evidence of the first. `cleanHistoryOnStart` is set because a rolling policy prunes only when it rolls, and a desktop app opened and closed within a day may go weeks without rolling. It is separate from `App` so it can be tested: `App` is in `sonar.coverage.exclusions`. A bare `LoggerContext` in a test needs `setMDCAdapter(new LogbackMDCAdapter())`, or every append fails on a null adapter.
+- **`logging.LogFile.install`**, which the native macOS app's helper calls too, is a `RollingFileAppender` rolling daily: active file `app.log`, each day's predecessor compressed beside it as `app-{YYYY-MM-DD}.log.gz`, `maxHistory` 14 days, `totalSizeCap` 200 MB. It appends, so a crash reproduced on a second run keeps the evidence of the first. `cleanHistoryOnStart` is set because a rolling policy prunes only when it rolls, and a desktop app opened and closed within a day may go weeks without rolling. It is separate from `App` so it can be tested: `App` is in `sonar.coverage.exclusions`. A bare `LoggerContext` in a test needs `setMDCAdapter(new LogbackMDCAdapter())`, or every append fails on a null adapter.
 - **`UiLogAppender`** buffers into a bounded queue the UI drains in batches. One `Platform.runLater` per event freezes the window. The drain `Timeline` parks itself after about 2 s idle, and `UiLogAppender.setWakeListener` restarts it, so an idle window is not held awake by a running animation.
 - **`LogClipboard`** makes the pane's lines copyable (multiple selection, `Shortcut+C`, a Copy / Copy all context menu), because a `ListView` carries no copy behaviour of its own.

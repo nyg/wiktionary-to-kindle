@@ -2,7 +2,6 @@ package edu.self.w2k.helper;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -41,7 +40,7 @@ class BuildJob {
                 return new Event.Cancelled(request.id());
             }
             log.error("Pipeline failed: {}", e.toString(), e);
-            return new Event.Failed(request.id(), Objects.requireNonNullElseGet(e.getLocalizedMessage(), e::toString));
+            return Event.Failed.of(request.id(), e);
         }
     }
 

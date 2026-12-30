@@ -1,18 +1,24 @@
-package edu.self.w2k.gui;
+package edu.self.w2k.logging;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.LoggerContext;
 import ch.qos.logback.classic.encoder.PatternLayoutEncoder;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.rolling.RollingFileAppender;
 import ch.qos.logback.core.rolling.TimeBasedRollingPolicy;
 import ch.qos.logback.core.util.FileSize;
+import edu.self.w2k.config.AppInfo;
+import edu.self.w2k.config.AppPaths;
+import edu.self.w2k.config.AppVersion;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * The desktop app's log file, rolled once a day.
+ * The desktop apps' log file, rolled once a day.
  * <p>
  * The active file keeps the fixed name {@code app.log}, so a bug report can always point at the same
  * path; each day's predecessor is compressed to {@code app-YYYY-MM-DD.log.gz} beside it. Truncating
@@ -25,7 +31,8 @@ import ch.qos.logback.core.util.FileSize;
  * normally prunes when it rolls, and a desktop app that is opened and closed within a day may go
  * weeks without ever rolling.
  */
-final class LogFile {
+@Slf4j
+public final class LogFile {
 
     static final String FILE_NAME = "app.log";
 
@@ -40,9 +47,33 @@ final class LogFile {
     private LogFile() {
     }
 
+    /** A log file gives users something concrete to attach to a bug report. */
+    public static void install(LoggerContext context) {
+        Logger root = context.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
+        try {
+            install(context, root, AppPaths.stateDir().resolve("logs"));
+            root.setLevel(Level.INFO);
+        }
+        catch (IOException e) {
+            // Not fatal: the console pane still works, so the app must not refuse to start.
+            root.warn("Could not open log file: {}", e.getLocalizedMessage());
+        }
+    }
+
+    /** Opens a session with the environment details a bug report needs. */
+    public static void logStartup() {
+        log.info("{} {} started — Java {}, {} {}, max heap {} MB",
+                 AppInfo.SLUG,
+                 AppVersion.get(),
+                 Runtime.version(),
+                 System.getProperty("os.name"),
+                 System.getProperty("os.arch"),
+                 Runtime.getRuntime().maxMemory() / (1024 * 1024));
+    }
+
     /** Installs the appender on {@code root} and returns it, creating {@code logDir} if needed. */
     static RollingFileAppender<ILoggingEvent> install(LoggerContext context,
-                                                      ch.qos.logback.classic.Logger root,
+                                                      Logger root,
                                                       Path logDir) throws IOException {
         Files.createDirectories(logDir);
 

@@ -1,8 +1,8 @@
 package edu.self.w2k.gui;
 
 import edu.self.w2k.config.EntryLayout;
+import edu.self.w2k.config.EntryLayoutRow;
 import edu.self.w2k.config.EntryPart;
-import edu.self.w2k.gui.EntryLayoutEditor.Row;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,13 +19,13 @@ class EntryLayoutEditorTest {
                 EntryLayout.parse("etymology,-,definitions,part-of-speech,pronunciation"));
 
         // Then
-        assertThat(unit.rows()).containsExactly(new Row(EntryPart.ETYMOLOGY, true),
-                                                new Row(EntryPart.BLANK_LINE, true),
-                                                new Row(EntryPart.DEFINITIONS, true),
-                                                new Row(EntryPart.PART_OF_SPEECH, true),
-                                                new Row(EntryPart.PRONUNCIATION, true),
-                                                new Row(EntryPart.SYNONYMS, false),
-                                                new Row(EntryPart.FORMS, false));
+        assertThat(unit.rows()).containsExactly(new EntryLayoutRow(EntryPart.ETYMOLOGY, true),
+                                                new EntryLayoutRow(EntryPart.BLANK_LINE, true),
+                                                new EntryLayoutRow(EntryPart.DEFINITIONS, true),
+                                                new EntryLayoutRow(EntryPart.PART_OF_SPEECH, true),
+                                                new EntryLayoutRow(EntryPart.PRONUNCIATION, true),
+                                                new EntryLayoutRow(EntryPart.SYNONYMS, false),
+                                                new EntryLayoutRow(EntryPart.FORMS, false));
     }
 
     @Test

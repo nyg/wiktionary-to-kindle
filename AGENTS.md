@@ -57,12 +57,13 @@ All under `edu.self.w2k`:
 
 - root — `CLI`: the picocli root command, with inner `Download` and `Generate` classes that wire collaborators and delegate to the service layer
 - `gui` — the JavaFX front-end. `Launcher` is a plain `main` and must stay one: if it extends `Application`, a classpath launch fails with "JavaFX runtime components are missing"
-- `helper` — the JSON-lines process behind the native macOS app. `HelperMain` is its entry point, `HelperServer` answers a `Request` with one or more `Event`s, `BuildJob` is one cancellable run
+- `helper` — the JSON-lines process behind the native macOS app. `HelperMain` is its entry point, `HelperServer` answers a `Request` with one or more `Event`s, `BuildJob` is one cancellable run.
 - `pipeline` — `DictionaryPipeline`, the download-then-generate flow, JavaFX-free and injectable
 - `progress` — `ProgressListener` (`Stage`, `TOTAL_UNKNOWN`, `NOOP`), `CountingInputStream`
-- `config` — `AppInfo`, `AppPaths`, `Preferences`, `AppTheme`, `EntryLayout` and `EntryPart` (what an entry shows, and in which order), `AppVersion`, `LanguageCatalog` (the bundled fallback language lists)
+- `config` — `AppInfo`, `AppPaths`, `Preferences`, `AppTheme`, `EntryLayout` and `EntryPart` (what an entry shows, and in which order), `EntryLayoutRow` (the same as the rows of an editor), `AppVersion`, `LanguageCatalog` (the bundled fallback language lists)
 - `kaikki` — `KaikkiCatalog` fetches and caches kaikki's edition and per-edition language lists; `LanguageCodeResolver` maps kaikki language names to `lang_code`. JavaFX-free, and the CLI never touches it
 - `dump` — `DumpCatalog`, `DumpFile`: list and delete dumps
+- `logging` — `LogFile`: the `app.log` both desktop apps write
 - `command` — `DownloadCommand`, `GenerateCommand`: the service orchestrators, independent of picocli and JavaFX, each with an `execute()` returning the produced path beside `Command.run()`
 - `download`, `parse`, `render`, `write`, `write.opf`, `kindling` — one pipeline stage each, behind `DumpDownloader`, `DictionaryParser`, `DefinitionRenderer` and `DictionaryWriter`
 - `model` — `LexiconEntry`, plus the Jackson records that map kaikki JSON
@@ -115,7 +116,7 @@ The layout is stored as `entryLayout` in the preferences, in the text form `Entr
 
 An entry with a single top-level sense gets a `<div>` in place of the one-item `<ol>`. An entry with no renderable gloss returns `Optional.empty()` and is skipped. Every piece of dump text goes through `HtmlText.escape`, which XML-escapes it and turns line breaks into `"; "`. The block is read in the edition's language, so captions are signs (`[…]`, `≈`, `≠`) rather than English words.
 
-Each helper in `render` exists because kaikki's data needs it:
+`SampleEntry` runs the renderer on a made-up entry, and hands the result to the layout editors of both desktop apps as `EntryBlock`s. The other helpers in `render` exist because kaikki's data needs them:
 
 - **`SenseOutline`** — kaikki flattens a sub-sense into its own sense whose `glosses` list the parent's gloss first. The outline rebuilds the tree, keyed on gloss text; a flat rendering repeats every parent once per child.
 - **`LabelSource`** — where a sense's labels (register, region, domain) come from depends on the edition. `en` already writes them as the prefix of each `raw_glosses` text, so that text replaces the gloss. `el` repeats every normalised tag in `raw_tags`, in Greek, so only `raw_tags` is shown. Every other edition keeps in `raw_tags` only what wiktextract did not recognise, so `raw_tags`, `tags` and `topics` are joined; the normalised ones are English whatever the edition. `form-of`, `alt-of`, `no-gloss` and `error-lua-exec` are structural and never shown.

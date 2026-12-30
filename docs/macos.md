@@ -1,6 +1,6 @@
 # Native macOS app
 
-A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as a separate process. It covers the Build page only so far; the released macOS app is still the JavaFX one.
+A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as a separate process. It does what the JavaFX app does, but is not released yet: the released macOS app is still the JavaFX one.
 
 ## Two processes
 
@@ -12,15 +12,31 @@ A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as
 | `wordLanguages` | `languages`, each with the title its dictionary would get |
 | `build` | `progress` any number of times, then one of `finished`, `failed`, `cancelled` |
 | `cancel` | none of its own: the running build answers `cancelled` |
+| `dumps`, `deleteDumps` | `dumps`: what the dumps folder holds, and whether it is there and can be read |
+| `preferences`, `savePreferences` | `preferences`, as saved |
+| `entryLayout` | `entryLayout`: the rows an editor shows for a layout, and a preview of it |
+
+Any of them can answer `failed` instead.
 
 `log` events carry no `id` and arrive at any time.
 
-- **Every request carries an `id`, and the app keeps only the latest one of each kind.** An answer to an older request is dropped, so changing the edition twice cannot fill the picker with the first one's languages.
+- **Every request but `cancel` carries an `id`, and the app keeps only the latest one on each topic** (`HelperRequest.topic`). An answer to an older request is dropped, so changing the edition twice cannot fill the picker with the first one's languages, and a slow `preferences` cannot undo a change made since.
+- **`savePreferences` names only the settings that change.** The helper applies them to the file as it is at that moment, so the theme, which this app does not know about, and anything the JavaFX app saved meanwhile are kept.
+- **Requests that only touch local files are answered on the thread that reads them**, in the order sent. Those that reach the network, and builds, run in the background.
+- **`deleteDumps` deletes only files the dumps folder lists as dumps**, whatever paths it is given.
 - **The end of standard input is the shutdown signal.** It reaches the helper however the app ends, a crash included; the helper then cancels the running build, destroys `kindling-cli` and exits.
 - **Standard output belongs to the protocol.** `HelperMain` points `System.out` at standard error before anything logs, because the console appender in `logback.xml` writes to `System.out`.
 - **The app splits on the newline byte alone.** `AsyncBytes.lines` also breaks on U+2028 and U+0085, which JSON strings may hold unescaped.
 - **A build reads the preferences when it starts**, so a change made in the JavaFX app or by hand applies to the next build.
 - **The helper runs with `java.awt.headless=true`.** The cover is drawn with AWT, which would otherwise give the helper its own Dock icon.
+
+## Settings and entry layout
+
+- **A change in Settings is saved at once**, as macOS settings are; there is no OK button. `SettingsModel.save` shows the change before the helper confirms it, or a check box would flick back until the answer arrives. The kindling version is the exception: it is saved when its field loses focus.
+- **The entry layout is edited in Settings.** The Build page sums it up, and its Customize… button opens Settings on that tab.
+- **What an entry layout means stays in Java.** The rows, their labels, which of them can be left out, the summary and the preview all come from the helper; `EntryLayoutModel` only reorders and toggles rows. It keeps the parts left out, which a saved layout does not name, so it reloads its rows only when the saved layout is not the one it shows.
+- **The preview is `SampleEntry`, the one the JavaFX app shows**, sent as `EntryBlock`s: lines of text, and list items with blocks of their own.
+- **Not shown on purpose**: the theme, since the app follows the system appearance, and the maximum heap, which the first line of the log states.
 
 ## Building
 
@@ -33,6 +49,9 @@ A SwiftUI front-end in `macos/Sources`, with the Java service layer behind it as
 
 ## Conventions
 
-- `BuildModel` holds the state and talks to the helper; views only read it and call it.
+- `AppModel` holds one model per page or window (`BuildModel`, `DumpsModel`, `SettingsModel`, `EntryLayoutModel`). Models hold the state and talk to the helper through the `HelperClient` they share; views only read them and call them.
+- `HelperClient` starts the helper with the first request, and again with the next one if it has died. Whatever was waiting for an answer gets `failed`.
+- The settings, and the dumps when they are on screen, are read again each time the app becomes active, which stands in for a Refresh button.
+- The dumps are first listed when their page opens, not at launch: listing them is what makes macOS ask for access to Documents.
 - `LogConsole` owns its `NSTextView` and appends to it. A SwiftUI `Text` holding the whole log would be laid out again on every batch.
 - `LanguagePicker` stands in for the system pop-up button because an edition offers up to several hundred languages.

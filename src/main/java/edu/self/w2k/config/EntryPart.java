@@ -3,6 +3,8 @@ package edu.self.w2k.config;
 import java.util.Arrays;
 import java.util.Optional;
 
+import com.fasterxml.jackson.annotation.JsonValue;
+
 /** A building block of a dictionary entry. */
 public enum EntryPart {
 
@@ -22,6 +24,7 @@ public enum EntryPart {
         this.label = label;
     }
 
+    @JsonValue
     public String key() {
         return key;
     }

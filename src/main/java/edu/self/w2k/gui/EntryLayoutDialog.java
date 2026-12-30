@@ -1,8 +1,8 @@
 package edu.self.w2k.gui;
 
 import edu.self.w2k.config.EntryLayout;
+import edu.self.w2k.config.EntryLayoutRow;
 import edu.self.w2k.config.EntryPart;
-import edu.self.w2k.gui.EntryLayoutEditor.Row;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.event.ActionEvent;
@@ -33,7 +33,7 @@ final class EntryLayoutDialog extends Dialog<EntryLayout> {
     private static final int NO_ROW = -1;
 
     private final EntryLayoutEditor editor;
-    private final ListView<Row> list = new ListView<>();
+    private final ListView<EntryLayoutRow> list = new ListView<>();
     private final EntryPreview preview = new EntryPreview();
     private int draggedRow = NO_ROW;
 
@@ -78,7 +78,7 @@ final class EntryLayoutDialog extends Dialog<EntryLayout> {
             }
         });
         list.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
-            Row selected = list.getSelectionModel().getSelectedItem();
+            EntryLayoutRow selected = list.getSelectionModel().getSelectedItem();
             if (event.getCode() == KeyCode.SPACE && selected != null && selected.isOptional()) {
                 editor.show(list.getSelectionModel().getSelectedIndex(), !selected.shown());
                 event.consume();
@@ -132,7 +132,7 @@ final class EntryLayoutDialog extends Dialog<EntryLayout> {
         return node instanceof RowCell cell && !cell.isEmpty() ? cell.getIndex() : NO_ROW;
     }
 
-    private final class RowCell extends ListCell<Row> {
+    private final class RowCell extends ListCell<EntryLayoutRow> {
 
         private final CheckBox shown = new CheckBox();
         private final Label name = new Label();
@@ -154,7 +154,7 @@ final class EntryLayoutDialog extends Dialog<EntryLayout> {
         }
 
         @Override
-        protected void updateItem(Row row, boolean empty) {
+        protected void updateItem(EntryLayoutRow row, boolean empty) {
             super.updateItem(row, empty);
             setText(null);
             if (empty || row == null) {

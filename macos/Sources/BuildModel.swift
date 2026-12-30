@@ -16,6 +16,8 @@ final class BuildModel {
     private(set) var wordLanguages: [Language] = []
     private(set) var phase = Phase.idle
 
+    var showsLog = false
+
     var edition: Language? {
         didSet {
             if edition != oldValue { loadWordLanguages() }
@@ -26,12 +28,13 @@ final class BuildModel {
 
     @ObservationIgnored private(set) lazy var console = LogConsole()
 
-    @ObservationIgnored private var helper: HelperProcess?
-    @ObservationIgnored private var lastID = 0
-    @ObservationIgnored private var editionsID = 0
-    @ObservationIgnored private var wordLanguagesID = 0
-    @ObservationIgnored private var buildID = 0
+    @ObservationIgnored private let helper: HelperClient
     @ObservationIgnored private var preferredWordLanguage: String?
+
+    init(helper: HelperClient) {
+        self.helper = helper
+        helper.onLog = { [weak self] in self?.console.append($0) }
+    }
 
     var title: String? { wordLanguage?.title }
 
@@ -46,21 +49,33 @@ final class BuildModel {
     }
 
     func loadEditions() {
-        editionsID = nextID()
-        send(.editions(id: editionsID))
+        helper.send(.editions) { [weak self] in
+            switch $0 {
+            case .languages(let languages): self?.editions = languages
+            case .failed(let message): self?.fail(message)
+            default: break
+            }
+        }
     }
 
     func start() {
         guard canStart, let edition, let wordLanguage else { return }
         console.clear()
         phase = .running(nil)
-        buildID = nextID()
-        send(.build(id: buildID, edition: edition.code, wordLanguage: wordLanguage.code))
+        helper.send(.build(edition: edition.code, wordLanguage: wordLanguage.code)) { [weak self] in
+            switch $0 {
+            case .progress(let progress): self?.phase = .running(progress)
+            case .finished(let path): self?.phase = .finished(URL(filePath: path))
+            case .failed(let message): self?.fail(message)
+            case .cancelled: self?.phase = .cancelled
+            default: break
+            }
+        }
     }
 
     func cancel() {
         guard isRunning else { return }
-        send(.cancel)
+        helper.cancelBuild()
     }
 
     private func loadWordLanguages() {
@@ -68,66 +83,22 @@ final class BuildModel {
         wordLanguage = nil
         wordLanguages = []
         guard let edition else { return }
-        wordLanguagesID = nextID()
-        send(.wordLanguages(id: wordLanguagesID, edition: edition.code))
-    }
-
-    private func nextID() -> Int {
-        lastID += 1
-        return lastID
-    }
-
-    private func send(_ request: HelperRequest) {
-        do {
-            try runningHelper().send(request)
-        } catch {
-            helper = nil
-            phase = .failed("The helper could not be reached: \(error.localizedDescription)")
-        }
-    }
-
-    private func runningHelper() throws -> HelperProcess {
-        if let helper { return helper }
-        let started = try HelperProcess()
-        helper = started
-        Task { [weak self] in
-            for await batch in started.events {
-                self?.apply(batch)
-            }
-            self?.helperExited(started)
-        }
-        return started
-    }
-
-    private func helperExited(_ exited: HelperProcess) {
-        guard helper === exited else { return }
-        helper = nil
-        phase = .failed("The helper stopped unexpectedly")
-    }
-
-    private func apply(_ batch: [HelperEvent]) {
-        var lines: [String] = []
-        for event in batch {
-            switch event {
-            case .languages(let id, let languages) where id == editionsID:
-                editions = languages
-            case .languages(let id, let languages) where id == wordLanguagesID:
-                wordLanguages = languages
-                wordLanguage = languages.first { $0.code == preferredWordLanguage }
-            case .progress(let id, let progress) where id == buildID && isRunning:
-                phase = .running(progress)
-            case .finished(let id, let path) where id == buildID:
-                phase = .finished(URL(filePath: path))
-            case .failed(let id, let message) where id == buildID:
-                phase = .failed(message)
-            case .cancelled(let id) where id == buildID:
-                phase = .cancelled
-            case .log(let line):
-                lines.append(line)
-            default:
-                break
+        helper.send(.wordLanguages(edition: edition.code)) { [weak self] in
+            switch $0 {
+            case .languages(let languages): self?.offer(languages)
+            case .failed(let message): self?.fail(message)
+            default: break
             }
         }
-        console.append(lines)
+    }
+
+    private func offer(_ languages: [Language]) {
+        wordLanguages = languages
+        wordLanguage = languages.first { $0.code == preferredWordLanguage }
+    }
+
+    private func fail(_ message: String) {
+        phase = .failed(message)
+        showsLog = true
     }
 }

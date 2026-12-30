@@ -2,20 +2,15 @@ package edu.self.w2k.gui;
 
 import java.io.IOException;
 
-import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.LoggerContext;
-import edu.self.w2k.config.AppInfo;
-import edu.self.w2k.config.AppPaths;
-import edu.self.w2k.config.AppVersion;
+import edu.self.w2k.logging.LogFile;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
-import lombok.extern.slf4j.Slf4j;
 import org.slf4j.LoggerFactory;
 
-@Slf4j
 public class App extends Application {
 
     static final String MAIN_FXML = "/edu/self/w2k/gui/main.fxml";
@@ -35,13 +30,7 @@ public class App extends Application {
 
         // Logged after the appenders are installed, so both the console pane and the log file always
         // open with the environment details a bug report needs.
-        log.info("{} {} started — Java {}, {} {}, max heap {} MB",
-                 AppInfo.SLUG,
-                 AppVersion.get(),
-                 Runtime.version(),
-                 System.getProperty("os.name"),
-                 System.getProperty("os.arch"),
-                 Runtime.getRuntime().maxMemory() / (1024 * 1024));
+        LogFile.logStartup();
     }
 
     static MainController showMainWindow(Stage stage, UiLogAppender appender) throws IOException {
@@ -82,20 +71,8 @@ public class App extends Application {
         appender.start();
         root.addAppender(appender);
 
-        addFileAppender(context, root);
+        LogFile.install(context);
         return appender;
-    }
-
-    /** A log file gives users something concrete to attach to a bug report. */
-    private static void addFileAppender(LoggerContext context, ch.qos.logback.classic.Logger root) {
-        try {
-            LogFile.install(context, root, AppPaths.stateDir().resolve("logs"));
-            root.setLevel(Level.INFO);
-        }
-        catch (IOException e) {
-            // Not fatal: the console pane still works, so the app must not refuse to start.
-            root.warn("Could not open log file: {}", e.getLocalizedMessage());
-        }
     }
 
     private static java.util.Optional<Image> loadIcon() {

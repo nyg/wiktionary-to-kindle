@@ -24,7 +24,17 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class DumpCatalog {
 
+    public enum FolderState { READABLE, MISSING, UNREADABLE }
+
     private final Path dumpsDir;
+
+    /** Tells apart the reasons why {@link #list()} can come back empty. */
+    public FolderState folderState() {
+        if (Files.notExists(dumpsDir)) {
+            return FolderState.MISSING;
+        }
+        return Files.isReadable(dumpsDir) ? FolderState.READABLE : FolderState.UNREADABLE;
+    }
 
     /**
      * Every recognisable dump, newest generation date first, then by language.
